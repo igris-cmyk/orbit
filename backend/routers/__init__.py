@@ -1,3 +1,0 @@
-"""
-Orbit — API Routers Package
-"""

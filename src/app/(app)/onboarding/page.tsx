@@ -182,13 +182,13 @@ export default function OnboardingPage() {
                                                 </div>
                                             </div>
                                         ) : field.type === 'select' ? (
-                                            <select className="w-full glass rounded-xl px-4 py-3 text-sm text-text-primary bg-transparent border border-white/[0.06] focus:border-primary/40 focus:outline-none transition-colors appearance-none">
-                                                <option value="">Select your industry</option>
-                                                <option value="cleaning">Cleaning Services</option>
-                                                <option value="hvac">HVAC & Plumbing</option>
-                                                <option value="wellness">Wellness & Spa</option>
-                                                <option value="landscaping">Landscaping</option>
-                                                <option value="general">General Services</option>
+                                            <select className="w-full rounded-xl px-4 py-3 text-sm text-text-primary border border-white/[0.06] focus:border-primary/40 focus:outline-none transition-colors" style={{ backgroundColor: '#1a1a2e' }}>
+                                                <option value="" style={{ backgroundColor: '#1a1a2e', color: '#e2e8f0' }}>Select your industry</option>
+                                                <option value="cleaning" style={{ backgroundColor: '#1a1a2e', color: '#e2e8f0' }}>Cleaning Services</option>
+                                                <option value="hvac" style={{ backgroundColor: '#1a1a2e', color: '#e2e8f0' }}>HVAC &amp; Plumbing</option>
+                                                <option value="wellness" style={{ backgroundColor: '#1a1a2e', color: '#e2e8f0' }}>Wellness &amp; Spa</option>
+                                                <option value="landscaping" style={{ backgroundColor: '#1a1a2e', color: '#e2e8f0' }}>Landscaping</option>
+                                                <option value="general" style={{ backgroundColor: '#1a1a2e', color: '#e2e8f0' }}>General Services</option>
                                             </select>
                                         ) : (
                                             <input

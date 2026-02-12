@@ -4,12 +4,92 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+/* ══════════════════════════════════════════════════════
+   DARK THEME (default)
+   ══════════════════════════════════════════════════════ */
+:root,
+html.dark {
   --background: #0a0a0f;
   --background-secondary: #12121a;
   --foreground: #f1f5f9;
+  --surface: rgba(255, 255, 255, 0.03);
+  --surface-hover: rgba(255, 255, 255, 0.06);
+  --surface-active: rgba(255, 255, 255, 0.08);
+  --border-color: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.1);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --glass-bg: rgba(255, 255, 255, 0.03);
+  --glass-border: rgba(255, 255, 255, 0.06);
+  --glass-hover: rgba(255, 255, 255, 0.06);
+  --glass-strong: rgba(255, 255, 255, 0.06);
+  --dropdown-bg: #1a1a2e;
+  --dropdown-text: #e2e8f0;
+  --dropdown-hover: rgba(99, 102, 241, 0.15);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.1);
+  --scrollbar-hover: rgba(255, 255, 255, 0.2);
+  --selection-bg: rgba(99, 102, 241, 0.3);
+  --selection-color: #f1f5f9;
+  --input-bg: rgba(255, 255, 255, 0.04);
+  --input-border: rgba(255, 255, 255, 0.06);
+  --card-bg: rgba(255, 255, 255, 0.03);
+  --card-border: rgba(255, 255, 255, 0.06);
+  --card-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  --sidebar-bg: rgba(255, 255, 255, 0.03);
+  --sidebar-active: rgba(255, 255, 255, 0.08);
+  --sidebar-hover: rgba(255, 255, 255, 0.04);
+  --topbar-bg: rgba(255, 255, 255, 0.03);
+  --toggle-off-bg: rgba(255, 255, 255, 0.12);
+  --divider: rgba(255, 255, 255, 0.06);
+  --kbd-bg: rgba(255, 255, 255, 0.06);
+  color-scheme: dark;
 }
 
+/* ══════════════════════════════════════════════════════
+   LIGHT THEME — production-grade
+   ══════════════════════════════════════════════════════ */
+html.light {
+  --background: #f5f7fb;
+  --background-secondary: #ffffff;
+  --foreground: #1e293b;
+  --surface: rgba(99, 102, 241, 0.03);
+  --surface-hover: rgba(99, 102, 241, 0.06);
+  --surface-active: rgba(99, 102, 241, 0.08);
+  --border-color: #e2e8f0;
+  --border-hover: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --glass-bg: rgba(255, 255, 255, 0.75);
+  --glass-border: #e2e8f0;
+  --glass-hover: rgba(99, 102, 241, 0.04);
+  --glass-strong: rgba(255, 255, 255, 0.9);
+  --dropdown-bg: #ffffff;
+  --dropdown-text: #1e293b;
+  --dropdown-hover: rgba(99, 102, 241, 0.08);
+  --scrollbar-thumb: rgba(0, 0, 0, 0.12);
+  --scrollbar-hover: rgba(0, 0, 0, 0.2);
+  --selection-bg: rgba(99, 102, 241, 0.2);
+  --selection-color: #0f172a;
+  --input-bg: #ffffff;
+  --input-border: #e2e8f0;
+  --card-bg: #ffffff;
+  --card-border: #e2e8f0;
+  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --sidebar-bg: rgba(255, 255, 255, 0.8);
+  --sidebar-active: rgba(99, 102, 241, 0.08);
+  --sidebar-hover: rgba(99, 102, 241, 0.04);
+  --topbar-bg: rgba(255, 255, 255, 0.85);
+  --toggle-off-bg: #cbd5e1;
+  --divider: #e2e8f0;
+  --kbd-bg: #f1f5f9;
+  color-scheme: light;
+}
+
+/* ══════════════════════════════════════════════════════
+   BASE STYLES
+   ══════════════════════════════════════════════════════ */
 * {
   margin: 0;
   padding: 0;
@@ -18,7 +98,6 @@
 
 html {
   scroll-behavior: smooth;
-  color-scheme: dark;
 }
 
 body {
@@ -28,27 +107,31 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* Glassmorphism base classes */
+/* ══════════════════════════════════════════════════════
+   COMPONENT LAYER
+   ══════════════════════════════════════════════════════ */
 @layer components {
   .glass {
-    background: rgba(255, 255, 255, 0.03);
+    background: var(--glass-bg);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--glass-border);
+    transition: background-color 0.3s ease, border-color 0.3s ease;
   }
 
   .glass-hover:hover {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.1);
+    background: var(--glass-hover);
+    border-color: var(--border-hover);
   }
 
   .glass-strong {
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--glass-strong);
     backdrop-filter: blur(40px);
     -webkit-backdrop-filter: blur(40px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--glass-border);
   }
 
   .gradient-text {
@@ -111,9 +194,66 @@ body {
   .stagger-5 {
     animation-delay: 0.5s;
   }
+
+  /* ── Dropdown menus ────────────────────────────── */
+  .dropdown-menu {
+    position: absolute;
+    background: var(--dropdown-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: var(--card-shadow);
+    backdrop-filter: blur(20px);
+    min-width: 220px;
+    z-index: 9999;
+  }
+
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--dropdown-text);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border: none;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+  }
+
+  .dropdown-item:hover {
+    background: var(--dropdown-hover);
+    color: var(--text-primary);
+  }
+
+  .dropdown-item-danger:hover {
+    background: rgba(239, 68, 68, 0.12);
+    color: #dc2626;
+  }
+
+  .dropdown-separator {
+    height: 1px;
+    background: var(--divider);
+    margin: 4px 0;
+  }
+
+  .dropdown-label {
+    padding: 6px 12px 4px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+  }
 }
 
-/* Custom scrollbar */
+/* ══════════════════════════════════════════════════════
+   CUSTOM SCROLLBAR
+   ══════════════════════════════════════════════════════ */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -124,16 +264,246 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--scrollbar-thumb);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--scrollbar-hover);
 }
 
-/* Selection color */
 ::selection {
-  background: rgba(99, 102, 241, 0.3);
-  color: #f1f5f9;
+  background: var(--selection-bg);
+  color: var(--selection-color);
+}
+
+/* ══════════════════════════════════════════════════════════
+   LIGHT THEME — COMPREHENSIVE OVERRIDES
+   
+   These remap every hardcoded Tailwind dark color used
+   across sidebar, topbar, cards, inputs, selects, etc.
+   ══════════════════════════════════════════════════════════ */
+
+/* ── Backgrounds ─────────────────────────────────────── */
+html.light .bg-\[\#0a0a0f\],
+html.light .bg-\[\#0a0a12\] {
+  background-color: var(--background) !important;
+}
+
+html.light .bg-\[\#12121a\],
+html.light .bg-\[\#12121e\],
+html.light .bg-\[\#1a1a2e\] {
+  background-color: var(--card-bg) !important;
+}
+
+/* White-alpha surfaces → light surfaces */
+html.light .bg-white\/\[0\.02\],
+html.light .bg-white\/\[0\.03\],
+html.light .bg-white\/\[0\.04\] {
+  background-color: var(--card-bg) !important;
+}
+
+html.light .bg-white\/\[0\.06\],
+html.light .bg-white\/\[0\.08\] {
+  background-color: var(--sidebar-active) !important;
+}
+
+html.light .bg-white\/\[0\.1\],
+html.light .bg-white\/\[0\.12\] {
+  background-color: var(--toggle-off-bg) !important;
+}
+
+/* Hover states */
+html.light .hover\:bg-white\/\[0\.03\]:hover,
+html.light .hover\:bg-white\/\[0\.04\]:hover {
+  background-color: var(--sidebar-hover) !important;
+}
+
+html.light .hover\:bg-white\/\[0\.06\]:hover {
+  background-color: var(--sidebar-active) !important;
+}
+
+/* ── Borders ─────────────────────────────────────────── */
+html.light .border-white\/\[0\.04\],
+html.light .border-white\/\[0\.06\],
+html.light .border-white\/\[0\.08\],
+html.light .border-white\/\[0\.1\] {
+  border-color: var(--border-color) !important;
+}
+
+/* ── Divider lines ───────────────────────────────────── */
+html.light .bg-white\/\[0\.06\][class*="h-px"],
+html.light .bg-white\/\[0\.06\][class*="h-\[1px\]"],
+html.light div[class*="bg-white/[0.06]"][class*="h-px"] {
+  background-color: var(--divider) !important;
+}
+
+/* ── Text overrides ──────────────────────────────────── */
+html.light .text-white {
+  color: var(--text-primary) !important;
+}
+
+html.light .text-white\/80,
+html.light .text-white\/70 {
+  color: var(--text-secondary) !important;
+}
+
+html.light .text-white\/60,
+html.light .text-white\/50 {
+  color: var(--text-muted) !important;
+}
+
+/* Keep text-white in gradient buttons */
+html.light .bg-gradient-to-r .text-white,
+html.light [class*="from-primary"] .text-white,
+html.light [class*="from-primary"].text-white,
+html.light .bg-gradient-to-br .text-white {
+  color: #ffffff !important;
+}
+
+/* ── Inputs & Selects ────────────────────────────────── */
+html.light input,
+html.light select,
+html.light textarea {
+  background-color: var(--input-bg) !important;
+  border-color: var(--input-border) !important;
+  color: var(--text-primary) !important;
+}
+
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: var(--text-muted) !important;
+}
+
+html.light input:focus,
+html.light select:focus,
+html.light textarea:focus {
+  border-color: #6366f1 !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12) !important;
+}
+
+html.light select option {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+}
+
+/* ── KBD / keyboard shortcuts ────────────────────────── */
+html.light kbd {
+  background-color: var(--kbd-bg) !important;
+  color: var(--text-muted) !important;
+  border: 1px solid var(--border-color);
+}
+
+/* ── Cards & glass panels ────────────────────────────── */
+html.light .glass {
+  background: var(--glass-bg) !important;
+  border-color: var(--glass-border) !important;
+  box-shadow: var(--card-shadow);
+}
+
+html.light .glass-strong {
+  background: var(--glass-strong) !important;
+  border-color: var(--glass-border) !important;
+}
+
+/* ── Settings page select styling ────────────────────── */
+html.light select[style] {
+  background-color: var(--input-bg) !important;
+}
+
+html.light option[style] {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+}
+
+/* ── Toggle switch track (off state) ─────────────────── */
+html.light button[class*="bg-white/[0.12]"] {
+  background-color: var(--toggle-off-bg) !important;
+}
+
+/* ── Shadows for light mode ──────────────────────────── */
+html.light .shadow-glow {
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.25) !important;
+}
+
+html.light .shadow-glow-lg {
+  box-shadow: 0 8px 30px rgba(99, 102, 241, 0.18) !important;
+}
+
+html.light .shadow-glass {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+}
+
+html.light .shadow-card {
+  box-shadow: var(--card-shadow) !important;
+}
+
+html.light .shadow-elevated {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* ── Mesh gradient softer in light mode ──────────────── */
+html.light .mesh-gradient {
+  background:
+    radial-gradient(at 40% 20%, rgba(99, 102, 241, 0.06) 0px, transparent 50%),
+    radial-gradient(at 80% 0%, rgba(139, 92, 246, 0.04) 0px, transparent 50%),
+    radial-gradient(at 0% 50%, rgba(59, 130, 246, 0.03) 0px, transparent 50%),
+    radial-gradient(at 80% 80%, rgba(168, 85, 247, 0.02) 0px, transparent 50%) !important;
+}
+
+/* ── Primary-light text is too faded in light mode ───── */
+html.light .text-primary-light {
+  color: #4f46e5 !important;
+}
+
+/* ── Theme picker active state should still have border visible ── */
+html.light .border-primary\/40 {
+  border-color: rgba(99, 102, 241, 0.4) !important;
+}
+
+html.light .bg-primary\/10 {
+  background-color: rgba(99, 102, 241, 0.08) !important;
+}
+
+/* ── Accent colored text adjustments ─────────────────── */
+html.light .text-success {
+  color: #059669 !important;
+}
+
+html.light .text-warning {
+  color: #d97706 !important;
+}
+
+html.light .text-error {
+  color: #dc2626 !important;
+}
+
+html.light .bg-success\/20 {
+  background-color: rgba(5, 150, 105, 0.1) !important;
+}
+
+html.light .bg-warning\/20 {
+  background-color: rgba(217, 119, 6, 0.1) !important;
+}
+
+html.light .bg-error\/20 {
+  background-color: rgba(220, 38, 38, 0.1) !important;
+}
+
+html.light .border-success\/20 {
+  border-color: rgba(5, 150, 105, 0.2) !important;
+}
+
+html.light .border-warning\/20 {
+  border-color: rgba(217, 119, 6, 0.2) !important;
+}
+
+html.light .border-success\/30 {
+  border-color: rgba(5, 150, 105, 0.3) !important;
+}
+
+/* ── Integration / Team card in settings ─────────────── */
+html.light .dropdown-item-danger:hover {
+  background: rgba(239, 68, 68, 0.08) !important;
+  color: #dc2626 !important;
 }

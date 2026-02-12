@@ -12,13 +12,13 @@ module.exports = {
                 background: 'var(--background)',
                 foreground: 'var(--foreground)',
                 surface: {
-                    DEFAULT: 'rgba(255, 255, 255, 0.03)',
-                    hover: 'rgba(255, 255, 255, 0.06)',
-                    active: 'rgba(255, 255, 255, 0.08)',
+                    DEFAULT: 'var(--surface)',
+                    hover: 'var(--surface-hover)',
+                    active: 'var(--surface-active)',
                 },
                 border: {
-                    DEFAULT: 'rgba(255, 255, 255, 0.06)',
-                    hover: 'rgba(255, 255, 255, 0.1)',
+                    DEFAULT: 'var(--border-color)',
+                    hover: 'var(--border-hover)',
                 },
                 primary: {
                     DEFAULT: '#6366f1',
@@ -35,9 +35,9 @@ module.exports = {
                 warning: '#f59e0b',
                 error: '#ef4444',
                 text: {
-                    primary: '#f1f5f9',
-                    secondary: '#94a3b8',
-                    muted: '#64748b',
+                    primary: 'var(--text-primary)',
+                    secondary: 'var(--text-secondary)',
+                    muted: 'var(--text-muted)',
                     inverse: '#0a0a0f',
                 },
             },

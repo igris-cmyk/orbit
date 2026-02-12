@@ -201,27 +201,25 @@ export default function LandingPage() {
                     </motion.div>
 
                     {/* Floating cards */}
-                    <div className="relative mt-20 max-w-4xl mx-auto h-24">
+                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 mt-20 max-w-4xl mx-auto px-4">
                         <FloatingCard
                             title="New Booking"
                             subtitle="Sarah M. — Deep Cleaning, 9 AM"
                             icon={Calendar}
                             delay={0.8}
-                            className="absolute left-0 top-0"
                         />
                         <FloatingCard
                             title="Form Completed"
                             subtitle="Emily C. — Intake Form"
                             icon={FileText}
                             delay={1.1}
-                            className="absolute left-1/2 -translate-x-1/2 top-4"
+                            className="sm:mt-6"
                         />
                         <FloatingCard
                             title="Inventory Alert"
                             subtitle="Gloves — 3 days remaining"
                             icon={Package}
                             delay={1.4}
-                            className="absolute right-0 top-0"
                         />
                     </div>
                 </div>

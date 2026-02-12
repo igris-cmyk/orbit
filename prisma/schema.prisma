@@ -1,0 +1,222 @@
+// Prisma Schema — Orbit Unified Operations Platform
+// PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Workspace {
+  id        String   @id @default(cuid())
+  name      String   @db.VarChar(255)
+  industry  String?  @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  users          User[]
+  contacts       Contact[]
+  services       Service[]
+  bookings       Booking[]
+  conversations  Conversation[]
+  formTemplates  FormTemplate[]
+  inventoryItems InventoryItem[]
+  alerts         Alert[]
+  activityEvents ActivityEvent[]
+  staffMembers   StaffMember[]
+
+  @@map("workspaces")
+}
+
+model User {
+  id          String   @id @default(cuid())
+  workspaceId String   @map("workspace_id")
+  name        String   @db.VarChar(255)
+  email       String   @unique @db.VarChar(255)
+  role        String   @default("owner") @db.VarChar(50)
+  avatarUrl   String?  @map("avatar_url") @db.VarChar(500)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id])
+  bookings     Booking[]
+  staffMembers StaffMember[]
+
+  @@map("users")
+}
+
+model Contact {
+  id          String   @id @default(cuid())
+  workspaceId String   @map("workspace_id")
+  name        String   @db.VarChar(255)
+  email       String?  @db.VarChar(255)
+  phone       String?  @db.VarChar(50)
+  source      String?  @db.VarChar(50)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  workspace       Workspace        @relation(fields: [workspaceId], references: [id])
+  bookings        Booking[]
+  conversations   Conversation[]
+  formSubmissions FormSubmission[]
+
+  @@map("contacts")
+}
+
+model Service {
+  id          String @id @default(cuid())
+  workspaceId String @map("workspace_id")
+  name        String @db.VarChar(255)
+  durationMin Int    @map("duration_min")
+  price       Float
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  bookings  Booking[]
+
+  @@map("services")
+}
+
+model Booking {
+  id          String   @id @default(cuid())
+  workspaceId String   @map("workspace_id")
+  contactId   String   @map("contact_id")
+  serviceId   String   @map("service_id")
+  staffId     String?  @map("staff_id")
+  scheduledAt DateTime @map("scheduled_at")
+  status      String   @default("pending") @db.VarChar(20)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  workspace     Workspace      @relation(fields: [workspaceId], references: [id])
+  contact       Contact        @relation(fields: [contactId], references: [id])
+  service       Service        @relation(fields: [serviceId], references: [id])
+  staff         User?          @relation(fields: [staffId], references: [id])
+  inventoryLogs InventoryLog[]
+
+  @@map("bookings")
+}
+
+model Conversation {
+  id            String    @id @default(cuid())
+  workspaceId   String    @map("workspace_id")
+  contactId     String    @map("contact_id")
+  channel       String    @db.VarChar(10)
+  lastMessageAt DateTime? @map("last_message_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  contact   Contact   @relation(fields: [contactId], references: [id])
+  messages  Message[]
+
+  @@map("conversations")
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String   @map("conversation_id")
+  direction      String   @db.VarChar(10)
+  content        String
+  channel        String?  @db.VarChar(10)
+  isAutomated    Boolean  @default(false) @map("is_automated")
+  sentAt         DateTime @default(now()) @map("sent_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+
+  @@map("messages")
+}
+
+model FormTemplate {
+  id          String @id @default(cuid())
+  workspaceId String @map("workspace_id")
+  name        String @db.VarChar(255)
+  fieldsJson  Json?  @map("fields_json")
+
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id])
+  submissions FormSubmission[]
+
+  @@map("form_templates")
+}
+
+model FormSubmission {
+  id          String    @id @default(cuid())
+  templateId  String    @map("template_id")
+  contactId   String    @map("contact_id")
+  dataJson    Json?     @map("data_json")
+  status      String    @default("pending") @db.VarChar(20)
+  submittedAt DateTime? @map("submitted_at")
+  dueAt       DateTime? @map("due_at")
+
+  template FormTemplate @relation(fields: [templateId], references: [id])
+  contact  Contact      @relation(fields: [contactId], references: [id])
+
+  @@map("form_submissions")
+}
+
+model InventoryItem {
+  id             String @id @default(cuid())
+  workspaceId    String @map("workspace_id")
+  name           String @db.VarChar(255)
+  currentStock   Int    @map("current_stock")
+  minThreshold   Int    @map("min_threshold")
+  unit           String? @db.VarChar(50)
+  dailyUsageRate Float  @default(0) @map("daily_usage_rate")
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id])
+  logs      InventoryLog[]
+
+  @@map("inventory_items")
+}
+
+model InventoryLog {
+  id        String   @id @default(cuid())
+  itemId    String   @map("item_id")
+  change    Int
+  reason    String?  @db.VarChar(255)
+  bookingId String?  @map("booking_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  item    InventoryItem @relation(fields: [itemId], references: [id])
+  booking Booking?      @relation(fields: [bookingId], references: [id])
+
+  @@map("inventory_logs")
+}
+
+model Alert {
+  id          String   @id @default(cuid())
+  workspaceId String   @map("workspace_id")
+  type        String   @db.VarChar(50)
+  severity    String   @db.VarChar(20)
+  title       String   @db.VarChar(500)
+  description String?
+  isRead      Boolean  @default(false) @map("is_read")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+
+  @@map("alerts")
+}
+
+model ActivityEvent {
+  id          String   @id @default(cuid())
+  workspaceId String   @map("workspace_id")
+  eventType   String   @map("event_type") @db.VarChar(50)
+  description String
+  entityType  String?  @map("entity_type") @db.VarChar(50)
+  entityId    String?  @map("entity_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+
+  @@map("activity_events")
+}
+
+model StaffMember {
+  id               String @id @default(cuid())
+  workspaceId      String @map("workspace_id")
+  userId           String @map("user_id")
+  role             String? @db.VarChar(100)
+  availabilityJson Json?  @map("availability_json")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  user      User      @relation(fields: [userId], references: [id])
+
+  @@map("staff_members")
+}

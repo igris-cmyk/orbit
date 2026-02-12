@@ -1,12 +1,87 @@
 'use client';
 
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Search, Mail, MessageCircle, Zap, Send } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Search, Mail, MessageCircle, Zap, Send, Sparkles, ChevronRight, Calendar, ClipboardList, AlertCircle, Target } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AppShell } from '@/components/layout';
 import { conversations, type Conversation, type Message } from '@/lib/mock-data';
 
+// ---- AI Summarizer Logic ----
+interface ConversationSummary {
+    clientNeed: string;
+    status: string;
+    actionItems: string[];
+    suggestedNextSteps: string[];
+    sentiment: 'positive' | 'neutral' | 'concerned';
+    urgency: 'low' | 'medium' | 'high';
+}
+
+function analyzeConversation(conv: Conversation): ConversationSummary {
+    const allText = conv.messages.map(m => m.content.toLowerCase()).join(' ');
+    const inboundMessages = conv.messages.filter(m => m.direction === 'inbound');
+    const outboundMessages = conv.messages.filter(m => m.direction === 'outbound');
+    const lastMessage = conv.messages[conv.messages.length - 1];
+    const hasAutomatedReplies = outboundMessages.some(m => m.isAutomated);
+
+    // Detect service need
+    let clientNeed = 'General inquiry';
+    if (allText.includes('cleaning') || allText.includes('deep clean')) clientNeed = 'Deep Cleaning service requested';
+    else if (allText.includes('hvac') || allText.includes('maintenance')) clientNeed = 'HVAC Maintenance service needed';
+    else if (allText.includes('plumb') || allText.includes('leak') || allText.includes('faucet')) clientNeed = 'Plumbing Repair — leaking faucet';
+    else if (allText.includes('electric') || allText.includes('inspection')) clientNeed = 'Electrical Inspection requested';
+    else if (allText.includes('feedback') || allText.includes('experience')) clientNeed = 'Post-service feedback follow-up';
+
+    // Detect status
+    let status = 'Open';
+    if (allText.includes('confirmed') || allText.includes('booking is confirmed')) status = 'Booking confirmed';
+    else if (allText.includes('submitted') || allText.includes('form submitted') || allText.includes('intake form')) status = 'Form received — awaiting service';
+    else if (lastMessage.direction === 'inbound' && conv.unread) status = 'Awaiting your reply';
+    else if (lastMessage.direction === 'outbound' && hasAutomatedReplies) status = 'Automated reply sent — monitor for response';
+
+    // Build action items
+    const actionItems: string[] = [];
+    if (conv.unread) actionItems.push('Read and respond to unread message');
+    if (lastMessage.direction === 'inbound' && !conv.unread) actionItems.push('Follow up with client');
+    if (allText.includes('reminder') || allText.includes('2 hours before')) actionItems.push('Verify reminder is scheduled');
+    if (allText.includes('form') || allText.includes('intake')) actionItems.push('Check form submission status');
+    if (allText.includes('question') || allText.includes('?')) actionItems.push('Address client question');
+    if (actionItems.length === 0) actionItems.push('No immediate actions required');
+
+    // Suggested next steps
+    const suggestedNextSteps: string[] = [];
+    if (allText.includes('book') || allText.includes('appointment')) {
+        suggestedNextSteps.push('Send pre-service preparation checklist');
+        suggestedNextSteps.push('Confirm staff assignment for appointment');
+    }
+    if (allText.includes('confirm')) {
+        suggestedNextSteps.push('Schedule 2-hour pre-appointment reminder');
+    }
+    if (lastMessage.direction === 'inbound' && lastMessage.content.includes('?')) {
+        suggestedNextSteps.push('Provide a detailed answer to client\'s question');
+    }
+    if (allText.includes('feedback') || allText.includes('survey')) {
+        suggestedNextSteps.push('Send feedback survey if not already sent');
+    }
+    if (suggestedNextSteps.length === 0) {
+        suggestedNextSteps.push('Monitor conversation for new activity');
+    }
+
+    // Sentiment
+    let sentiment: 'positive' | 'neutral' | 'concerned' = 'neutral';
+    if (allText.includes('looking forward') || allText.includes('perfect') || allText.includes('thanks') || allText.includes('great')) sentiment = 'positive';
+    if (allText.includes('urgent') || allText.includes('asap') || allText.includes('problem') || allText.includes('issue')) sentiment = 'concerned';
+
+    // Urgency
+    let urgency: 'low' | 'medium' | 'high' = 'low';
+    if (conv.unread && lastMessage.direction === 'inbound') urgency = 'medium';
+    if (allText.includes('urgent') || allText.includes('asap') || allText.includes('emergency')) urgency = 'high';
+    if (lastMessage.content.includes('?')) urgency = 'medium';
+
+    return { clientNeed, status, actionItems, suggestedNextSteps, sentiment, urgency };
+}
+
+// ---- Components ----
 function ConversationItem({ conv, isSelected, onClick }: { conv: Conversation; isSelected: boolean; onClick: () => void }) {
     return (
         <button
@@ -72,13 +147,138 @@ function MessageBubble({ message }: { message: Message }) {
     );
 }
 
+// ---- AI Summary Panel ----
+function AISummaryPanel({ summary, contactName }: { summary: ConversationSummary; contactName: string }) {
+    const sentimentConfig = {
+        positive: { label: 'Positive', color: 'text-success', bg: 'bg-success/10' },
+        neutral: { label: 'Neutral', color: 'text-text-muted', bg: 'bg-white/[0.04]' },
+        concerned: { label: 'Concerned', color: 'text-warning', bg: 'bg-warning/10' },
+    };
+    const urgencyConfig = {
+        low: { label: 'Low', color: 'text-success' },
+        medium: { label: 'Medium', color: 'text-warning' },
+        high: { label: 'High', color: 'text-error' },
+    };
+    const sc = sentimentConfig[summary.sentiment];
+    const uc = urgencyConfig[summary.urgency];
+
+    return (
+        <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 20 }}
+            transition={{ duration: 0.3 }}
+            className="w-[320px] border-l border-white/[0.06] flex flex-col overflow-y-auto"
+        >
+            {/* Header */}
+            <div className="px-5 py-4 border-b border-white/[0.06]">
+                <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary/20 to-accent-violet/20 flex items-center justify-center">
+                        <Sparkles className="w-4 h-4 text-primary-light" />
+                    </div>
+                    <div>
+                        <p className="text-sm font-semibold text-text-primary">AI Summary</p>
+                        <p className="text-[10px] text-text-muted">{contactName}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div className="p-5 space-y-5">
+                {/* Badges */}
+                <div className="flex items-center gap-2">
+                    <span className={cn('text-[10px] font-semibold px-2 py-1 rounded-full', sc.bg, sc.color)}>
+                        {sc.label}
+                    </span>
+                    <span className={cn('text-[10px] font-semibold px-2 py-1 rounded-full bg-white/[0.04]', uc.color)}>
+                        Urgency: {uc.label}
+                    </span>
+                </div>
+
+                {/* Client Need */}
+                <div>
+                    <div className="flex items-center gap-2 mb-2">
+                        <Target className="w-3.5 h-3.5 text-primary-light" />
+                        <p className="text-xs font-semibold text-text-primary uppercase tracking-wider">Client Need</p>
+                    </div>
+                    <p className="text-sm text-text-secondary leading-relaxed">{summary.clientNeed}</p>
+                </div>
+
+                {/* Status */}
+                <div>
+                    <div className="flex items-center gap-2 mb-2">
+                        <AlertCircle className="w-3.5 h-3.5 text-primary-light" />
+                        <p className="text-xs font-semibold text-text-primary uppercase tracking-wider">Status</p>
+                    </div>
+                    <p className="text-sm text-text-secondary leading-relaxed">{summary.status}</p>
+                </div>
+
+                {/* Action Items */}
+                <div>
+                    <div className="flex items-center gap-2 mb-2">
+                        <ClipboardList className="w-3.5 h-3.5 text-primary-light" />
+                        <p className="text-xs font-semibold text-text-primary uppercase tracking-wider">Action Items</p>
+                    </div>
+                    <div className="space-y-1.5">
+                        {summary.actionItems.map((item, i) => (
+                            <div key={i} className="flex items-start gap-2">
+                                <ChevronRight className="w-3 h-3 text-text-muted mt-1 flex-shrink-0" />
+                                <p className="text-sm text-text-secondary leading-relaxed">{item}</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Suggested Next Steps */}
+                <div>
+                    <div className="flex items-center gap-2 mb-2">
+                        <Calendar className="w-3.5 h-3.5 text-primary-light" />
+                        <p className="text-xs font-semibold text-text-primary uppercase tracking-wider">Next Steps</p>
+                    </div>
+                    <div className="space-y-2">
+                        {summary.suggestedNextSteps.map((step, i) => (
+                            <div key={i} className="flex items-start gap-2 p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.04]">
+                                <div className="w-5 h-5 rounded-md bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                    <span className="text-[10px] font-bold text-primary-light">{i + 1}</span>
+                                </div>
+                                <p className="text-xs text-text-secondary leading-relaxed">{step}</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Message Stats */}
+                <div className="pt-3 border-t border-white/[0.06]">
+                    <div className="grid grid-cols-2 gap-3">
+                        <div className="text-center p-2.5 rounded-xl bg-white/[0.02]">
+                            <p className="text-lg font-bold text-text-primary font-mono">
+                                {conversations.find(c => c.contactName === contactName)?.messages.filter(m => m.direction === 'inbound').length || 0}
+                            </p>
+                            <p className="text-[10px] text-text-muted">Inbound</p>
+                        </div>
+                        <div className="text-center p-2.5 rounded-xl bg-white/[0.02]">
+                            <p className="text-lg font-bold text-text-primary font-mono">
+                                {conversations.find(c => c.contactName === contactName)?.messages.filter(m => m.direction === 'outbound').length || 0}
+                            </p>
+                            <p className="text-[10px] text-text-muted">Outbound</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </motion.div>
+    );
+}
+
+// ---- Main Page ----
 export default function InboxPage() {
     const [selectedConv, setSelectedConv] = useState<Conversation>(conversations[0]);
     const [searchQuery, setSearchQuery] = useState('');
+    const [showSummary, setShowSummary] = useState(true);
 
     const filtered = conversations.filter(c =>
         c.contactName.toLowerCase().includes(searchQuery.toLowerCase())
     );
+
+    const summary = useMemo(() => analyzeConversation(selectedConv), [selectedConv]);
 
     return (
         <AppShell title="Inbox" subtitle={`${conversations.length} conversations`}>
@@ -112,16 +312,30 @@ export default function InboxPage() {
                 {/* Message Thread */}
                 <div className="flex-1 flex flex-col">
                     {/* Header */}
-                    <div className="px-6 py-4 border-b border-white/[0.06] flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/20 to-accent-violet/20 border border-white/[0.08] flex items-center justify-center">
-                            <span className="text-sm font-semibold text-primary-light">
-                                {selectedConv.contactName.split(' ').map(n => n[0]).join('')}
-                            </span>
+                    <div className="px-6 py-4 border-b border-white/[0.06] flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/20 to-accent-violet/20 border border-white/[0.08] flex items-center justify-center">
+                                <span className="text-sm font-semibold text-primary-light">
+                                    {selectedConv.contactName.split(' ').map(n => n[0]).join('')}
+                                </span>
+                            </div>
+                            <div>
+                                <p className="text-sm font-semibold text-text-primary">{selectedConv.contactName}</p>
+                                <p className="text-xs text-text-muted">{selectedConv.contactEmail} · {selectedConv.channel.toUpperCase()}</p>
+                            </div>
                         </div>
-                        <div>
-                            <p className="text-sm font-semibold text-text-primary">{selectedConv.contactName}</p>
-                            <p className="text-xs text-text-muted">{selectedConv.contactEmail} · {selectedConv.channel.toUpperCase()}</p>
-                        </div>
+                        <button
+                            onClick={() => setShowSummary(!showSummary)}
+                            className={cn(
+                                'flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium transition-all border',
+                                showSummary
+                                    ? 'bg-primary/10 border-primary/30 text-primary-light'
+                                    : 'border-white/[0.06] text-text-muted hover:text-text-primary hover:bg-white/[0.04]'
+                            )}
+                        >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            AI Summary
+                        </button>
                     </div>
 
                     {/* Messages */}
@@ -151,6 +365,13 @@ export default function InboxPage() {
                         </div>
                     </div>
                 </div>
+
+                {/* AI Summary Panel */}
+                <AnimatePresence>
+                    {showSummary && (
+                        <AISummaryPanel summary={summary} contactName={selectedConv.contactName} />
+                    )}
+                </AnimatePresence>
             </div>
         </AppShell>
     );
