@@ -1,0 +1,238 @@
+'use client';
+
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useRouter } from 'next/navigation';
+import {
+    Building2, Mail, Calendar, FileText, Package,
+    CheckCircle2, ArrowRight, ArrowLeft, Sparkles
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface Step {
+    id: number;
+    title: string;
+    description: string;
+    icon: React.ElementType;
+    fields: { label: string; placeholder: string; type: string }[];
+}
+
+const steps: Step[] = [
+    {
+        id: 1, title: 'Create Workspace', description: 'Name your business and choose your industry',
+        icon: Building2,
+        fields: [
+            { label: 'Business Name', placeholder: 'e.g. Sparkle Clean Co.', type: 'text' },
+            { label: 'Industry', placeholder: 'Select your industry', type: 'select' },
+        ],
+    },
+    {
+        id: 2, title: 'Connect Communications', description: 'Set up your email and SMS channels',
+        icon: Mail,
+        fields: [
+            { label: 'Business Email', placeholder: 'hello@yourbusiness.com', type: 'email' },
+            { label: 'Business Phone', placeholder: '+1 (555) 000-0000', type: 'tel' },
+        ],
+    },
+    {
+        id: 3, title: 'Configure Bookings', description: 'Add your services and set availability',
+        icon: Calendar,
+        fields: [
+            { label: 'First Service Name', placeholder: 'e.g. Deep Cleaning', type: 'text' },
+            { label: 'Duration (minutes)', placeholder: '60', type: 'number' },
+        ],
+    },
+    {
+        id: 4, title: 'Add Forms', description: 'Choose forms to send to clients automatically',
+        icon: FileText,
+        fields: [
+            { label: 'Intake Form', placeholder: 'Enabled by default', type: 'toggle' },
+            { label: 'Feedback Survey', placeholder: 'Enabled by default', type: 'toggle' },
+        ],
+    },
+    {
+        id: 5, title: 'Set Up Inventory', description: 'Track supplies and get smart restock alerts',
+        icon: Package,
+        fields: [
+            { label: 'First Item', placeholder: 'e.g. Cleaning Supplies', type: 'text' },
+            { label: 'Current Stock', placeholder: '50', type: 'number' },
+        ],
+    },
+];
+
+export default function OnboardingPage() {
+    const [currentStep, setCurrentStep] = useState(0);
+    const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
+    const router = useRouter();
+
+    const handleNext = () => {
+        setCompletedSteps(prev => new Set([...prev, currentStep]));
+        if (currentStep < steps.length - 1) {
+            setCurrentStep(prev => prev + 1);
+        } else {
+            router.push('/dashboard');
+        }
+    };
+
+    const handleBack = () => {
+        if (currentStep > 0) setCurrentStep(prev => prev - 1);
+    };
+
+    const progress = ((completedSteps.size) / steps.length) * 100;
+    const step = steps[currentStep];
+
+    return (
+        <div className="min-h-screen bg-[#0a0a0f] flex">
+            {/* Left — Progress Tracker */}
+            <div className="hidden lg:flex w-[380px] border-r border-white/[0.06] flex-col p-8 glass">
+                <div className="flex items-center gap-2.5 mb-12">
+                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-accent-violet flex items-center justify-center">
+                        <span className="text-white font-bold text-sm">O</span>
+                    </div>
+                    <span className="text-lg font-semibold text-text-primary tracking-tight">Orbit</span>
+                </div>
+
+                <div className="space-y-1 flex-1">
+                    {steps.map((s, index) => {
+                        const isCompleted = completedSteps.has(index);
+                        const isCurrent = index === currentStep;
+                        const Icon = s.icon;
+
+                        return (
+                            <button
+                                key={s.id}
+                                onClick={() => setCurrentStep(index)}
+                                className={cn(
+                                    'w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition-all',
+                                    isCurrent ? 'bg-white/[0.06] border border-white/[0.08]' :
+                                        isCompleted ? 'hover:bg-white/[0.04]' : 'opacity-50'
+                                )}
+                            >
+                                <div className={cn(
+                                    'w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-all',
+                                    isCompleted ? 'bg-success/20' :
+                                        isCurrent ? 'bg-gradient-to-br from-primary/20 to-accent-violet/20 border border-white/[0.08]' :
+                                            'bg-white/[0.04]'
+                                )}>
+                                    {isCompleted ? (
+                                        <CheckCircle2 className="w-4 h-4 text-success" />
+                                    ) : (
+                                        <Icon className={cn('w-4 h-4', isCurrent ? 'text-primary-light' : 'text-text-muted')} />
+                                    )}
+                                </div>
+                                <div>
+                                    <p className={cn('text-sm font-medium', isCurrent || isCompleted ? 'text-text-primary' : 'text-text-muted')}>
+                                        {s.title}
+                                    </p>
+                                    <p className="text-[11px] text-text-muted">{s.description}</p>
+                                </div>
+                            </button>
+                        );
+                    })}
+                </div>
+
+                {/* Progress bar */}
+                <div className="mt-8">
+                    <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs text-text-muted">Progress</span>
+                        <span className="text-xs font-mono text-text-secondary">{Math.round(progress)}%</span>
+                    </div>
+                    <div className="h-1.5 bg-white/[0.06] rounded-full overflow-hidden">
+                        <motion.div
+                            className="h-full bg-gradient-to-r from-primary to-accent-violet rounded-full"
+                            animate={{ width: `${progress}%` }}
+                            transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
+                        />
+                    </div>
+                </div>
+            </div>
+
+            {/* Right — Step Content */}
+            <div className="flex-1 flex items-center justify-center p-8">
+                <div className="w-full max-w-lg">
+                    <AnimatePresence mode="wait">
+                        <motion.div
+                            key={currentStep}
+                            initial={{ opacity: 0, x: 20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -20 }}
+                            transition={{ duration: 0.3 }}
+                        >
+                            {/* Step header */}
+                            <div className="mb-8">
+                                <div className="flex items-center gap-2 text-xs text-text-muted mb-3">
+                                    <span className="font-mono">Step {currentStep + 1} of {steps.length}</span>
+                                </div>
+                                <h1 className="text-2xl font-bold text-text-primary mb-2">{step.title}</h1>
+                                <p className="text-sm text-text-secondary">{step.description}</p>
+                            </div>
+
+                            {/* Fields */}
+                            <div className="space-y-5 mb-8">
+                                {step.fields.map((field) => (
+                                    <div key={field.label}>
+                                        <label className="block text-sm font-medium text-text-secondary mb-2">
+                                            {field.label}
+                                        </label>
+                                        {field.type === 'toggle' ? (
+                                            <div className="flex items-center justify-between glass rounded-xl px-4 py-3">
+                                                <span className="text-sm text-text-primary">{field.placeholder}</span>
+                                                <div className="w-10 h-6 bg-success/20 rounded-full flex items-center p-0.5">
+                                                    <div className="w-5 h-5 bg-success rounded-full ml-auto" />
+                                                </div>
+                                            </div>
+                                        ) : field.type === 'select' ? (
+                                            <select className="w-full glass rounded-xl px-4 py-3 text-sm text-text-primary bg-transparent border border-white/[0.06] focus:border-primary/40 focus:outline-none transition-colors appearance-none">
+                                                <option value="">Select your industry</option>
+                                                <option value="cleaning">Cleaning Services</option>
+                                                <option value="hvac">HVAC & Plumbing</option>
+                                                <option value="wellness">Wellness & Spa</option>
+                                                <option value="landscaping">Landscaping</option>
+                                                <option value="general">General Services</option>
+                                            </select>
+                                        ) : (
+                                            <input
+                                                type={field.type}
+                                                placeholder={field.placeholder}
+                                                className="w-full glass rounded-xl px-4 py-3 text-sm text-text-primary bg-transparent border border-white/[0.06] focus:border-primary/40 focus:outline-none transition-colors placeholder:text-text-muted"
+                                            />
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Actions */}
+                            <div className="flex items-center gap-3">
+                                {currentStep > 0 && (
+                                    <button
+                                        onClick={handleBack}
+                                        className="flex items-center gap-2 px-5 py-3 rounded-xl glass border border-white/[0.06] text-sm font-medium text-text-secondary hover:text-text-primary hover:bg-white/[0.06] transition-all"
+                                    >
+                                        <ArrowLeft className="w-4 h-4" />
+                                        Back
+                                    </button>
+                                )}
+                                <button
+                                    onClick={handleNext}
+                                    className="flex-1 flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-primary to-accent-violet text-white text-sm font-medium hover:opacity-90 transition-all shadow-glow"
+                                >
+                                    {currentStep === steps.length - 1 ? (
+                                        <>
+                                            Launch Orbit
+                                            <Sparkles className="w-4 h-4" />
+                                        </>
+                                    ) : (
+                                        <>
+                                            Continue
+                                            <ArrowRight className="w-4 h-4" />
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                        </motion.div>
+                    </AnimatePresence>
+                </div>
+            </div>
+        </div>
+    );
+}
