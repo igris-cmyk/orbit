@@ -116,22 +116,70 @@ body {
 @layer components {
   .glass {
     background: var(--glass-bg);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
     border: 1px solid var(--glass-border);
-    transition: background-color 0.3s ease, border-color 0.3s ease;
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+    transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* Deeper glass for modals/popovers */
+  .glass-deep {
+    background: rgba(10, 10, 15, 0.85);
+    /* Slightly darker for contrast */
+    backdrop-filter: blur(32px);
+    -webkit-backdrop-filter: blur(32px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  html.light .glass-deep {
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(0, 0, 0, 0.05);
   }
 
   .glass-hover:hover {
     background: var(--glass-hover);
     border-color: var(--border-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
   }
 
   .glass-strong {
     background: var(--glass-strong);
     backdrop-filter: blur(40px);
     -webkit-backdrop-filter: blur(40px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  /* New: Layered Elevation System for "Depth" */
+  .layer-base {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.03);
+  }
+
+  .layer-float {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
     border: 1px solid var(--glass-border);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  /* New: Text Glow for dominant stats */
+  .text-glow {
+    text-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+  }
+
+  html.light .text-glow {
+    text-shadow: 0 0 20px rgba(99, 102, 241, 0.15);
+  }
+
+  .text-glow-success {
+    text-shadow: 0 0 20px rgba(16, 185, 129, 0.3);
+  }
+
+  html.light .text-glow-success {
+    text-shadow: 0 0 20px rgba(16, 185, 129, 0.15);
   }
 
   .gradient-text {

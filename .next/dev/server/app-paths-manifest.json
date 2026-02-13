@@ -1,5 +1,8 @@
 {
+  "/(app)/bookings/page": "app/(app)/bookings/page.js",
   "/(app)/dashboard/page": "app/(app)/dashboard/page.js",
+  "/(app)/forms/page": "app/(app)/forms/page.js",
+  "/(app)/inbox/page": "app/(app)/inbox/page.js",
   "/(app)/onboarding/page": "app/(app)/onboarding/page.js",
   "/page": "app/page.js"
 }

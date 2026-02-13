@@ -1,192 +1,83 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import { useState, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useCallback, useEffect } from 'react';
 import {
     CheckCircle2, AlertTriangle, XCircle, Clock, Calendar,
     MessageSquare, FileText, Package, TrendingUp, TrendingDown,
-    Play, ArrowUpRight, ArrowDownRight, Activity, Zap, User
+    Play, ArrowUpRight, ArrowDownRight, Activity, Zap, User,
+    Shield, Sparkles, AlertOctagon, RefreshCw, ChevronRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
-    dashboardStats, alerts, activityEvents, bookings,
-    inventoryItems, formSubmissions, conversations,
-    type Alert, type ActivityEvent
+    dashboardStats as initialStats,
+    alerts as initialAlerts,
+    activityEvents as initialEvents,
+    bookings as initialBookings,
+    inventoryItems as initialInventory,
+    type Alert, type ActivityEvent, type DashboardStats, type InventoryItem
 } from '@/lib/mock-data';
 
-// ---- Status Bar ----
-function StatusBar() {
+// ==========================================
+// 1. SYSTEM STATUS BAR (Top)
+// ==========================================
+function SystemStatusBar({ alerts }: { alerts: Alert[] }) {
     const criticalCount = alerts.filter(a => a.severity === 'critical' && !a.isRead).length;
     const warningCount = alerts.filter(a => a.severity === 'warning' && !a.isRead).length;
     const isAllGood = criticalCount === 0 && warningCount === 0;
 
     return (
         <motion.div
-            initial={{ opacity: 0, y: -10 }}
+            initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             className={cn(
-                'rounded-2xl p-4 flex items-center justify-between glass',
-                isAllGood ? 'border-success/20' : 'border-warning/20'
+                'w-full rounded-xl px-4 py-3 flex items-center justify-between shadow-sm border backdrop-blur-md transition-all duration-500',
+                isAllGood
+                    ? 'bg-emerald-500/5 border-emerald-500/10'
+                    : 'bg-amber-500/5 border-amber-500/10'
             )}
         >
-            <div className="flex items-center gap-3">
-                <div className={cn(
-                    'w-3 h-3 rounded-full',
-                    isAllGood ? 'bg-success animate-pulse' : 'bg-warning animate-pulse'
-                )} />
-                <span className="text-sm font-medium text-text-primary">
-                    {isAllGood
-                        ? 'All systems operational'
-                        : `${criticalCount + warningCount} items need attention`}
-                </span>
-            </div>
-            <div className="flex items-center gap-4 text-xs text-text-muted">
-                {criticalCount > 0 && (
-                    <span className="flex items-center gap-1.5 text-error">
-                        <XCircle className="w-3.5 h-3.5" /> {criticalCount} critical
-                    </span>
-                )}
-                {warningCount > 0 && (
-                    <span className="flex items-center gap-1.5 text-warning">
-                        <AlertTriangle className="w-3.5 h-3.5" /> {warningCount} warnings
-                    </span>
-                )}
-                <span className="flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5" /> Updated just now
-                </span>
-            </div>
-        </motion.div>
-    );
-}
-
-// ---- Health Score ----
-function HealthScore({ score }: { score: number }) {
-    const circumference = 2 * Math.PI * 52;
-    const strokeDashoffset = circumference - (score / 100) * circumference;
-    const color = score >= 80 ? '#10b981' : score >= 60 ? '#f59e0b' : '#ef4444';
-
-    return (
-        <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.2 }}
-            className="glass rounded-2xl p-6 flex flex-col items-center justify-center"
-        >
-            <p className="text-overline text-text-muted uppercase tracking-wider mb-4">Business Health</p>
-            <div className="relative w-32 h-32">
-                <svg className="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
-                    <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="8" />
-                    <motion.circle
-                        cx="60" cy="60" r="52" fill="none" stroke={color} strokeWidth="8"
-                        strokeLinecap="round"
-                        strokeDasharray={circumference}
-                        initial={{ strokeDashoffset: circumference }}
-                        animate={{ strokeDashoffset }}
-                        transition={{ duration: 1.5, ease: [0.4, 0, 0.2, 1], delay: 0.5 }}
-                    />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <motion.span
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 1 }}
-                        className="text-3xl font-bold text-text-primary font-mono"
-                    >
-                        {score}
-                    </motion.span>
-                    <span className="text-xs text-text-muted">/100</span>
-                </div>
-            </div>
-            <div className="mt-4 space-y-1.5 w-full text-xs">
-                <div className="flex justify-between text-text-secondary">
-                    <span>Response time</span>
-                    <span className="text-success font-medium">{dashboardStats.responseTime}</span>
-                </div>
-                <div className="flex justify-between text-text-secondary">
-                    <span>No-show rate</span>
-                    <span className={cn('font-medium', dashboardStats.noShowRate > 10 ? 'text-warning' : 'text-success')}>
-                        {dashboardStats.noShowRate}%
-                    </span>
-                </div>
-                <div className="flex justify-between text-text-secondary">
-                    <span>Overdue forms</span>
-                    <span className={cn('font-medium', formSubmissions.filter(f => f.status === 'overdue').length > 0 ? 'text-warning' : 'text-success')}>
-                        {formSubmissions.filter(f => f.status === 'overdue').length}
-                    </span>
-                </div>
-            </div>
-        </motion.div>
-    );
-}
-
-// ---- Stat Card ----
-function StatCard({ label, value, icon: Icon, trend, trendLabel, delay }: {
-    label: string; value: string | number; icon: React.ElementType;
-    trend?: 'up' | 'down'; trendLabel?: string; delay: number;
-}) {
-    return (
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay }}
-            className="glass rounded-2xl p-5 hover:bg-white/[0.06] transition-colors group"
-        >
-            <div className="flex items-center justify-between mb-3">
-                <Icon className="w-5 h-5 text-text-muted group-hover:text-primary-light transition-colors" />
-                {trend && (
+            <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
                     <div className={cn(
-                        'flex items-center gap-1 text-xs font-medium',
-                        trend === 'up' ? 'text-success' : 'text-error'
+                        'w-2 h-2 rounded-full shadow-[0_0_8px_currentColor]',
+                        isAllGood ? 'bg-emerald-500 text-emerald-500' : 'bg-amber-500 text-amber-500'
+                    )} />
+                    <span className={cn(
+                        'text-sm font-semibold tracking-tight',
+                        isAllGood ? 'text-emerald-500' : 'text-amber-500'
                     )}>
-                        {trend === 'up' ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-                        {trendLabel}
+                        {isAllGood ? 'ALL SYSTEMS OPERATIONAL' : 'ATTENTION REQUIRED'}
+                    </span>
+                </div>
+                {!isAllGood && (
+                    <div className="hidden sm:flex items-center gap-3 pl-4 border-l border-white/5">
+                        {criticalCount > 0 && (
+                            <span className="flex items-center gap-1.5 text-xs font-medium text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded-full">
+                                {criticalCount} critical
+                            </span>
+                        )}
+                        {warningCount > 0 && (
+                            <span className="flex items-center gap-1.5 text-xs font-medium text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">
+                                {warningCount} warnings
+                            </span>
+                        )}
                     </div>
                 )}
             </div>
-            <p className="text-2xl font-bold text-text-primary font-mono">{value}</p>
-            <p className="text-xs text-text-muted mt-1">{label}</p>
-        </motion.div>
-    );
-}
-
-// ---- Alert Card ----
-function AlertCard({ alert, index }: { alert: Alert; index: number }) {
-    const severityConfig = {
-        critical: { icon: XCircle, color: 'text-error', bg: 'bg-error/10', border: 'border-error/20' },
-        warning: { icon: AlertTriangle, color: 'text-warning', bg: 'bg-warning/10', border: 'border-warning/20' },
-        info: { icon: Activity, color: 'text-primary-light', bg: 'bg-primary/10', border: 'border-primary/20' },
-    };
-    const config = severityConfig[alert.severity];
-    const Icon = config.icon;
-
-    return (
-        <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.1 * index }}
-            className={cn('glass rounded-xl p-4 border', config.border, 'hover:bg-white/[0.04] transition-colors')}
-        >
-            <div className="flex gap-3">
-                <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0', config.bg)}>
-                    <Icon className={cn('w-4 h-4', config.color)} />
-                </div>
-                <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-text-primary">{alert.title}</p>
-                    <p className="text-xs text-text-muted mt-1 line-clamp-2">{alert.description}</p>
-                    {alert.actionLabel && (
-                        <button className={cn('text-xs font-medium mt-2', config.color, 'hover:underline')}>
-                            {alert.actionLabel} →
-                        </button>
-                    )}
-                </div>
+            <div className="flex items-center gap-2 text-[10px] sm:text-xs font-mono text-text-muted uppercase tracking-wider">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary/40 animate-pulse" />
+                Live Stream Active
             </div>
         </motion.div>
     );
 }
 
-// ---- Timeline Event ----
-function TimelineEvent({ event, index }: { event: ActivityEvent; index: number }) {
-    const iconMap: Record<string, React.ElementType> = {
+// ==========================================
+// 2. TIMELINE (Left Column)
+// ==========================================
+function TimelineItem({ event, index }: { event: ActivityEvent; index: number }) {
+    const iconMap: Record<string, any> = {
         booking_confirmed: Calendar,
         booking_completed: CheckCircle2,
         reminder_sent: Clock,
@@ -194,7 +85,7 @@ function TimelineEvent({ event, index }: { event: ActivityEvent; index: number }
         form_overdue: AlertTriangle,
         staff_replied: MessageSquare,
         inventory_updated: Package,
-        inventory_alert: AlertTriangle,
+        inventory_alert: AlertOctagon,
         lead_captured: User,
         message_received: MessageSquare,
         automation_triggered: Zap,
@@ -204,264 +95,425 @@ function TimelineEvent({ event, index }: { event: ActivityEvent; index: number }
 
     return (
         <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 * index }}
-            className="flex gap-3 py-2.5 group"
+            layout
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.3 }}
+            className="group flex gap-3 relative pb-6 last:pb-0"
         >
-            <div className="flex flex-col items-center">
-                <div className="w-7 h-7 rounded-lg bg-white/[0.04] border border-white/[0.06] flex items-center justify-center group-hover:border-primary/30 transition-colors">
-                    <Icon className="w-3.5 h-3.5 text-text-muted group-hover:text-primary-light transition-colors" />
-                </div>
-                {index < 5 && <div className="w-px h-full bg-white/[0.04] mt-1.5" />}
+            <div className="absolute left-[15px] top-8 bottom-0 w-px bg-white/[0.04] group-last:hidden" />
+
+            <div className={cn(
+                'w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 z-10 border transition-all duration-300',
+                index === 0 ? 'bg-primary/20 border-primary/30 shadow-[0_0_12px_rgba(99,102,241,0.2)]' : 'bg-white/[0.02] border-white/[0.06]'
+            )}>
+                <Icon className={cn(
+                    'w-3.5 h-3.5 transition-colors',
+                    index === 0 ? 'text-primary-light' : 'text-text-muted group-hover:text-text-secondary'
+                )} />
             </div>
-            <div className="flex-1 min-w-0 pb-2">
-                <p className="text-xs text-text-primary leading-relaxed">{event.description}</p>
-                <p className="text-[10px] text-text-muted mt-0.5">{time}</p>
+
+            <div className="pt-1 flex-1 min-w-0">
+                <div className="flex items-baseline justify-between gap-2">
+                    <p className={cn(
+                        'text-sm font-medium leading-none transition-colors',
+                        index === 0 ? 'text-text-primary' : 'text-text-secondary'
+                    )}>
+                        {event.description}
+                    </p>
+                    <span className="text-[10px] font-mono text-text-muted whitespace-nowrap">{time}</span>
+                </div>
+                {/* Optional context badge could go here */}
             </div>
         </motion.div>
     );
 }
 
-// ---- Mini Chart ----
-function MiniChart({ data }: { data: number[] }) {
-    const max = Math.max(...data);
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
+function OperationalTimeline({ events }: { events: ActivityEvent[] }) {
     return (
-        <div className="flex items-end gap-1.5 h-20">
-            {data.map((value, i) => (
-                <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                    <motion.div
-                        initial={{ height: 0 }}
-                        animate={{ height: `${(value / max) * 100}%` }}
-                        transition={{ delay: 0.3 + i * 0.05, duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
-                        className={cn(
-                            'w-full rounded-t-sm min-h-[4px]',
-                            i === new Date().getDay() - 1
-                                ? 'bg-gradient-to-t from-primary to-accent-violet'
-                                : 'bg-white/[0.08]'
-                        )}
-                    />
-                    <span className="text-[9px] text-text-muted">{days[i]}</span>
+        <div className="glass rounded-2xl p-5 h-full flex flex-col">
+            <h3 className="text-xs font-bold text-text-muted uppercase tracking-wider mb-5 flex items-center gap-2">
+                <Clock className="w-3.5 h-3.5" /> Today's Timeline
+            </h3>
+            <div className="flex-1 overflow-hidden relative">
+                {/* Fade out bottom */}
+                <div className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-[var(--glass-bg)] to-transparent z-10 pointer-events-none" />
+                <div className="h-full overflow-y-auto pr-2 no-scrollbar pl-1">
+                    <AnimatePresence initial={false} mode='popLayout'>
+                        {events.slice(0, 12).map((event, i) => (
+                            <TimelineItem key={event.id} event={event} index={i} />
+                        ))}
+                    </AnimatePresence>
                 </div>
-            ))}
+            </div>
         </div>
     );
 }
 
-// ---- Simulation Button ----
-function SimulationButton({ onSimulate }: { onSimulate: () => void }) {
-    const [simulating, setSimulating] = useState(false);
-
-    const handleClick = () => {
-        setSimulating(true);
-        onSimulate();
-        setTimeout(() => setSimulating(false), 3000);
+// ==========================================
+// 3. BUSINESS HEALTH (Center Hero)
+// ==========================================
+function BusinessHealthHero({ score, trend }: { score: number; trend: number }) {
+    const circumference = 2 * Math.PI * 64;
+    const strokeDashoffset = circumference - (score / 100) * circumference;
+    // Dynamic color based on score
+    const getColor = (s: number) => {
+        if (s >= 80) return '#10b981'; // Emerald
+        if (s >= 60) return '#f59e0b'; // Amber
+        return '#ef4444'; // Rose
     };
+    const color = getColor(score);
 
     return (
-        <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={handleClick}
-            disabled={simulating}
-            className={cn(
-                'w-full glass rounded-2xl p-4 flex items-center gap-3 transition-all border hover:border-primary/30',
-                simulating ? 'border-primary/40 bg-primary/5' : 'border-white/[0.06]'
-            )}
-        >
-            <div className={cn(
-                'w-10 h-10 rounded-xl flex items-center justify-center',
-                simulating ? 'bg-primary/20' : 'bg-gradient-to-br from-primary/20 to-accent-violet/20'
-            )}>
-                {simulating ? (
-                    <motion.div
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-                    >
-                        <Activity className="w-5 h-5 text-primary-light" />
-                    </motion.div>
-                ) : (
-                    <Play className="w-5 h-5 text-primary-light" />
-                )}
+        <div className="glass hover:bg-white/[0.04] transition-colors rounded-2xl p-6 relative overflow-hidden group">
+            {/* Background Glow */}
+            <div
+                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 rounded-full opacity-20 blur-3xl transition-opacity duration-1000"
+                style={{ backgroundColor: color }}
+            />
+
+            <div className="flex items-center justify-between relative z-10">
+                <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                        <Shield className="w-4 h-4 text-text-muted" />
+                        <span className="text-xs font-bold text-text-muted uppercase tracking-wider">Business Health</span>
+                    </div>
+                    <div className="mt-4">
+                        <div className="flex items-baseline gap-3">
+                            <span
+                                className="text-5xl font-mono font-bold text-text-primary tracking-tighter text-glow"
+                                style={{ textShadow: `0 0 30px ${color}40` }}
+                            >
+                                {score}
+                            </span>
+                            <span className="text-lg text-text-muted font-light">/100</span>
+                        </div>
+                        <div className="flex items-center gap-2 mt-2">
+                            <div className={cn(
+                                'flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full',
+                                trend >= 0 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'
+                            )}>
+                                {trend >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                                {trend >= 0 ? '+' : ''}{trend} this week
+                            </div>
+                            <span className="text-xs text-text-muted">Top 10% of peer group</span>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Animated Chart Ring */}
+                <div className="relative w-36 h-36 flex-shrink-0">
+                    <svg className="w-full h-full -rotate-90 transform" viewBox="0 0 140 140">
+                        {/* Track */}
+                        <circle cx="70" cy="70" r="64" fill="none" stroke="currentColor" strokeWidth="8" className="text-white/[0.04]" />
+                        {/* Indicator */}
+                        <motion.circle
+                            cx="70" cy="70" r="64"
+                            fill="none"
+                            stroke={color}
+                            strokeWidth="8"
+                            strokeLinecap="round"
+                            strokeDasharray={circumference}
+                            animate={{ strokeDashoffset }}
+                            transition={{ duration: 1.5, ease: [0.2, 0.8, 0.2, 1] }}
+                            className="drop-shadow-[0_0_10px_rgba(0,0,0,0.5)]"
+                        />
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                        <Activity className="w-8 h-8 text-white/20" />
+                    </div>
+                </div>
             </div>
-            <div className="text-left">
-                <p className="text-sm font-medium text-text-primary">
-                    {simulating ? 'Simulating...' : 'Simulate Customer Booking'}
-                </p>
-                <p className="text-xs text-text-muted">
-                    {simulating ? 'Events are being generated' : 'See the entire flow in action'}
-                </p>
-            </div>
-        </motion.button>
+        </div>
     );
 }
 
-// ===========================
-// MAIN DASHBOARD PAGE
-// ===========================
-export default function DashboardPage() {
-    const [simulationEvents, setSimulationEvents] = useState<string[]>([]);
-
-    const handleSimulate = useCallback(() => {
-        const events = [
-            '🟢 New lead captured: Demo Customer via website',
-            '📅 Booking created: Demo Customer — Consultation at 3 PM',
-            '📧 Welcome email sent automatically',
-            '📋 Intake form sent to Demo Customer',
-            '📦 Inventory reserved: 1 box Gloves, 1 bottle Cleaner',
-            '🔔 Alert: Gloves stock now at 11 boxes',
-        ];
-        events.forEach((event, i) => {
-            setTimeout(() => {
-                setSimulationEvents(prev => [event, ...prev]);
-            }, (i + 1) * 500);
-        });
-        setTimeout(() => setSimulationEvents([]), 8000);
-    }, []);
-
-    const todayEvents = activityEvents
-        .filter(e => e.createdAt.startsWith('2026-02-12'))
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-    const activeAlerts = alerts.filter(a => !a.isRead);
-    const todayBookings = bookings.filter(b => b.scheduledAt.startsWith('2026-02-12'));
-
+// ==========================================
+// 4. INTELLIGENCE CARD (Center)
+// ==========================================
+function IntelligenceCard() {
     return (
-        <div className="space-y-6">
-            {/* Status Bar */}
-            <StatusBar />
-
-            {/* Simulation Toast */}
-            {simulationEvents.length > 0 && (
-                <motion.div
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    className="glass rounded-2xl p-4 border border-primary/20 space-y-2"
-                >
-                    <p className="text-xs font-medium text-primary-light uppercase tracking-wider">Simulation Active</p>
-                    {simulationEvents.map((event, i) => (
-                        <motion.p
-                            key={i}
-                            initial={{ opacity: 0, x: -10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            className="text-sm text-text-primary"
-                        >
-                            {event}
-                        </motion.p>
-                    ))}
-                </motion.div>
-            )}
-
-            {/* Stat Cards Row */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <StatCard label="Today's Bookings" value={dashboardStats.todayBookings} icon={Calendar} trend="up" trendLabel="+2" delay={0.1} />
-                <StatCard label="Unread Messages" value={dashboardStats.unreadMessages} icon={MessageSquare} delay={0.15} />
-                <StatCard label="Pending Forms" value={dashboardStats.pendingForms} icon={FileText} trend="down" trendLabel="-1" delay={0.2} />
-                <StatCard label="Revenue Today" value={`$${dashboardStats.revenueToday}`} icon={TrendingUp} trend="up" trendLabel="+18%" delay={0.25} />
+        <div className="glass rounded-2xl p-5 border-l-4 border-l-primary/60 relative overflow-hidden group">
+            <div className="absolute right-0 top-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity">
+                <Sparkles className="w-16 h-16 text-primary" />
             </div>
 
-            {/* Main Grid */}
-            <div className="grid grid-cols-12 gap-5">
-                {/* Left — Timeline */}
-                <div className="col-span-12 lg:col-span-3">
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.3 }}
-                        className="glass rounded-2xl p-5"
-                    >
-                        <h2 className="text-sm font-semibold text-text-primary mb-4">Today&apos;s Timeline</h2>
-                        <div className="space-y-0">
-                            {todayEvents.slice(0, 6).map((event, index) => (
-                                <TimelineEvent key={event.id} event={event} index={index} />
-                            ))}
-                        </div>
-                    </motion.div>
+            <div className="flex items-start gap-3 relative z-10">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary/20 to-purple-500/20 flex items-center justify-center flex-shrink-0">
+                    <Sparkles className="w-4 h-4 text-primary-light" />
+                </div>
+                <div>
+                    <h4 className="text-sm font-semibold text-text-primary mb-1">Efficiency Insight</h4>
+                    <p className="text-sm text-text-secondary leading-relaxed">
+                        Response time dropped <span className="text-emerald-400 font-medium">18%</span> this week.
+                        Consider adding staff on Mondays to prevent delays.
+                    </p>
+                    <button className="mt-3 text-xs font-medium text-primary-light hover:text-primary transition-colors flex items-center gap-1">
+                        View Analysis <ChevronRight className="w-3 h-3" />
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// ==========================================
+// 5. CRITICAL ALERTS (Right Column)
+// ==========================================
+function AlertItem({ alert }: { alert: Alert }) {
+    const config = {
+        critical: { icon: AlertTriangle, bg: 'bg-rose-500/10', text: 'text-rose-400', border: 'hover:border-rose-500/30' },
+        warning: { icon: AlertTriangle, bg: 'bg-amber-500/10', text: 'text-amber-400', border: 'hover:border-amber-500/30' },
+        info: { icon: Activity, bg: 'bg-blue-500/10', text: 'text-blue-400', border: 'hover:border-blue-500/30' },
+    }[alert.severity] || { icon: Activity, bg: 'bg-white/5', text: 'text-text-muted', border: 'hover:border-white/20' };
+
+    const Icon = config.icon;
+
+    return (
+        <motion.div
+            layout
+            initial={{ opacity: 0, x: 10 }}
+            animate={{ opacity: 1, x: 0 }}
+            className={cn(
+                'group p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] transition-all cursor-pointer hover:bg-white/[0.04]',
+                config.border
+            )}
+        >
+            <div className="flex gap-3">
+                <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5', config.bg)}>
+                    <Icon className={cn('w-4 h-4', config.text)} />
+                </div>
+                <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-text-primary mb-0.5 line-clamp-1 group-hover:text-white transition-colors">
+                        {alert.title}
+                    </p>
+                    <p className="text-xs text-text-muted line-clamp-2 leading-relaxed">
+                        {alert.description}
+                    </p>
+                </div>
+            </div>
+        </motion.div>
+    );
+}
+
+// ==========================================
+// 6. MAIN DASHBOARD PAGE
+// ==========================================
+export default function DashboardPage() {
+    // --- STATE ---
+    const [stats, setStats] = useState<DashboardStats>(initialStats);
+    const [statsTrend, setStatsTrend] = useState(5);
+    const [alerts, setAlerts] = useState<Alert[]>(initialAlerts);
+    const [events, setEvents] = useState<ActivityEvent[]>(initialEvents);
+    const [inventory, setInventory] = useState<InventoryItem[]>(initialInventory);
+    const [isSimulating, setIsSimulating] = useState(false);
+
+    // --- SIMULATION LOGIC ---
+    const runSimulation = useCallback(() => {
+        if (isSimulating) return;
+        setIsSimulating(true);
+
+        const sequence = [
+            {
+                delay: 500,
+                action: () => {
+                    const newEvent: ActivityEvent = {
+                        id: `sim-${Date.now()}-1`, eventType: 'lead_captured',
+                        description: 'New lead: "Tech Startup HQ" via Website',
+                        entityType: 'contact', entityId: 'c-sim', createdAt: new Date().toISOString()
+                    };
+                    setEvents(prev => [newEvent, ...prev]);
+                }
+            },
+            {
+                delay: 1500,
+                action: () => {
+                    const newEvent: ActivityEvent = {
+                        id: `sim-${Date.now()}-2`, eventType: 'booking_confirmed',
+                        description: 'Booking Confirmed: Annual Maintenance ($450)',
+                        entityType: 'booking', entityId: 'b-sim', createdAt: new Date().toISOString()
+                    };
+                    setEvents(prev => [newEvent, ...prev]);
+                    setStats(prev => ({
+                        ...prev,
+                        todayBookings: prev.todayBookings + 1,
+                        revenueToday: prev.revenueToday + 450,
+                        healthScore: Math.min(100, prev.healthScore + 2)
+                    }));
+                    setStatsTrend(prev => prev + 1);
+                }
+            },
+            {
+                delay: 2800,
+                action: () => {
+                    // Reduce inventory
+                    setInventory(prev => prev.map(item =>
+                        item.id === 'inv1' ? { ...item, currentStock: item.currentStock - 2 } : item
+                    ));
+                    const newEvent: ActivityEvent = {
+                        id: `sim-${Date.now()}-3`, eventType: 'inventory_updated',
+                        description: 'Inventory deducted: 2 Boxes Nitrile Gloves',
+                        entityType: 'inventory', entityId: 'inv1', createdAt: new Date().toISOString()
+                    };
+                    setEvents(prev => [newEvent, ...prev]);
+                }
+            },
+            {
+                delay: 3500,
+                action: () => {
+                    // Trigger alert
+                    const newAlert: Alert = {
+                        id: `alert-${Date.now()}`, type: 'inventory', severity: 'warning',
+                        title: 'Stock Alert: Nitrile Gloves',
+                        description: 'Stock dropped below safe threshold after recent booking.',
+                        isRead: false, createdAt: new Date().toISOString(), actionLabel: 'Reorder'
+                    };
+                    setAlerts(prev => [newAlert, ...prev]);
+                    const newEvent: ActivityEvent = {
+                        id: `sim-${Date.now()}-4`, eventType: 'inventory_alert',
+                        description: 'System Alert: Glove stock below threshold',
+                        entityType: 'alert', entityId: newAlert.id, createdAt: new Date().toISOString()
+                    };
+                    setEvents(prev => [newEvent, ...prev]);
+                    setStats(prev => ({ ...prev, healthScore: prev.healthScore - 1 })); // Slight dip due to risk
+                }
+            }
+        ];
+
+        sequence.forEach(({ delay, action }) => {
+            setTimeout(action, delay);
+        });
+
+        setTimeout(() => setIsSimulating(false), 4500);
+    }, [isSimulating]);
+
+    // Derived states
+    const activeAlerts = alerts.filter(a => !a.isRead);
+
+    return (
+        <div className="space-y-6 max-w-[1600px] mx-auto">
+            {/* 1. Header & Status */}
+            <div className="flex flex-col gap-4">
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h1 className="text-2xl font-bold text-text-primary tracking-tight">Command Center</h1>
+                        <p className="text-sm text-text-secondary">Real-time operational oversight</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <span className="text-xs font-mono text-text-muted">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</span>
+                    </div>
+                </div>
+                <SystemStatusBar alerts={alerts} />
+            </div>
+
+            {/* 2. Main Grid Layout */}
+            <div className="grid grid-cols-12 gap-6 h-[calc(100vh-220px)] min-h-[600px]">
+
+                {/* LEFT COLUMN: TIMELINE (3 cols) */}
+                <div className="col-span-12 lg:col-span-3 h-full">
+                    <OperationalTimeline events={events} />
                 </div>
 
-                {/* Center — Alerts + Health */}
-                <div className="col-span-12 lg:col-span-5 space-y-5">
-                    {/* Health Score */}
-                    <HealthScore score={dashboardStats.healthScore} />
+                {/* CENTER COLUMN: HEALTH & DATA (5 cols) */}
+                <div className="col-span-12 lg:col-span-5 flex flex-col gap-6 h-full">
+                    {/* Hero Health Score */}
+                    <BusinessHealthHero score={stats.healthScore} trend={statsTrend} />
 
-                    {/* Active Alerts */}
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.4 }}
-                        className="glass rounded-2xl p-5"
-                    >
-                        <div className="flex items-center justify-between mb-4">
-                            <h2 className="text-sm font-semibold text-text-primary">Critical Alerts</h2>
-                            <span className="text-xs text-text-muted">{activeAlerts.length} active</span>
-                        </div>
-                        <div className="space-y-3">
-                            {activeAlerts.map((alert, index) => (
-                                <AlertCard key={alert.id} alert={alert} index={index} />
-                            ))}
-                        </div>
-                    </motion.div>
-                </div>
+                    {/* Insights */}
+                    <IntelligenceCard />
 
-                {/* Right — Bookings + Chart + Simulate */}
-                <div className="col-span-12 lg:col-span-4 space-y-5">
-                    {/* Weekly Bookings Chart */}
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.5 }}
-                        className="glass rounded-2xl p-5"
-                    >
-                        <div className="flex items-center justify-between mb-4">
-                            <h2 className="text-sm font-semibold text-text-primary">This Week</h2>
-                            <span className="text-xs text-text-muted">{dashboardStats.bookingsThisWeek.reduce((a, b) => a + b, 0)} bookings</span>
-                        </div>
-                        <MiniChart data={dashboardStats.bookingsThisWeek} />
-                    </motion.div>
-
-                    {/* Today's Bookings List */}
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.6 }}
-                        className="glass rounded-2xl p-5"
-                    >
-                        <h2 className="text-sm font-semibold text-text-primary mb-4">Today&apos;s Bookings</h2>
-                        <div className="space-y-3">
-                            {todayBookings.map((booking) => (
-                                <div key={booking.id} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
-                                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary/20 to-accent-violet/20 flex items-center justify-center">
-                                        <span className="text-xs font-semibold text-primary-light">
-                                            {booking.contactName.split(' ').map(n => n[0]).join('')}
-                                        </span>
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <p className="text-sm font-medium text-text-primary truncate">{booking.contactName}</p>
-                                        <p className="text-xs text-text-muted">{booking.service}</p>
-                                    </div>
-                                    <div className="text-right">
-                                        <p className="text-xs font-medium text-text-primary font-mono">
-                                            {new Date(booking.scheduledAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
-                                        </p>
-                                        <span className={cn(
-                                            'text-[10px] font-medium px-1.5 py-0.5 rounded-full',
-                                            booking.status === 'confirmed' ? 'bg-success/10 text-success' :
-                                                booking.status === 'pending' ? 'bg-warning/10 text-warning' :
-                                                    'bg-white/[0.06] text-text-muted'
-                                        )}>
-                                            {booking.status}
-                                        </span>
-                                    </div>
+                    {/* Quick Stats Grid */}
+                    <div className="grid grid-cols-2 gap-4 flex-1">
+                        <div className="glass rounded-2xl p-4 flex flex-col justify-between hover:bg-white/[0.04] transition-colors">
+                            <div className="flex justify-between items-start">
+                                <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
+                                    <TrendingUp className="w-5 h-5" />
                                 </div>
-                            ))}
+                                <span className="text-[10px] font-medium text-emerald-400">+12%</span>
+                            </div>
+                            <div>
+                                <p className="text-2xl font-mono font-bold text-text-primary">${stats.revenueToday}</p>
+                                <p className="text-xs text-text-muted">Revenue Today</p>
+                            </div>
                         </div>
-                    </motion.div>
+                        <div className="glass rounded-2xl p-4 flex flex-col justify-between hover:bg-white/[0.04] transition-colors">
+                            <div className="flex justify-between items-start">
+                                <div className="p-2 rounded-lg bg-blue-500/10 text-blue-400">
+                                    <Calendar className="w-5 h-5" />
+                                </div>
+                                <span className="text-[10px] font-medium text-text-muted">Target: 8</span>
+                            </div>
+                            <div>
+                                <p className="text-2xl font-mono font-bold text-text-primary">{stats.todayBookings}</p>
+                                <p className="text-xs text-text-muted">Today's Bookings</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-                    {/* Simulate */}
-                    <SimulationButton onSimulate={handleSimulate} />
+                {/* RIGHT COLUMN: ALERTS & ACTIONS (4 cols) */}
+                <div className="col-span-12 lg:col-span-4 flex flex-col gap-6 h-full">
+                    {/* Simulation Action */}
+                    <motion.button
+                        whileHover={{ scale: 1.01 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={runSimulation}
+                        disabled={isSimulating}
+                        className={cn(
+                            "w-full p-1 rounded-2xl bg-gradient-to-r from-primary to-accent-violet p-[1px] group relative overflow-hidden",
+                            isSimulating && "opacity-80"
+                        )}
+                    >
+                        <div className="absolute inset-0 bg-white/20 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
+                        <div className="bg-[#0f111a] rounded-[15px] p-4 flex items-center justify-between relative z-10 h-full">
+                            <div className="flex items-center gap-4">
+                                <div className={cn(
+                                    "w-12 h-12 rounded-xl flex items-center justify-center transition-colors",
+                                    isSimulating ? "bg-primary/20" : "bg-white/[0.08] group-hover:bg-primary/20"
+                                )}>
+                                    {isSimulating ? (
+                                        <RefreshCw className="w-6 h-6 text-primary-light animate-spin" />
+                                    ) : (
+                                        <Play className="w-6 h-6 text-primary-light fill-current" />
+                                    )}
+                                </div>
+                                <div className="text-left">
+                                    <p className="text-sm font-bold text-white">
+                                        {isSimulating ? "Running Simulation..." : "Simulate Live Booking"}
+                                    </p>
+                                    <p className="text-xs text-text-muted">
+                                        Generates leads, sales & alerts
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </motion.button>
+
+                    {/* Critical Alerts Panel */}
+                    <div className="glass rounded-2xl p-5 flex-1 flex flex-col">
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-xs font-bold text-text-muted uppercase tracking-wider flex items-center gap-2">
+                                <AlertOctagon className="w-3.5 h-3.5 text-rose-400" /> Action Items
+                            </h3>
+                            <span className="bg-white/10 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">
+                                {activeAlerts.length}
+                            </span>
+                        </div>
+                        <div className="space-y-2 overflow-y-auto max-h-[400px] pr-1">
+                            {activeAlerts.length > 0 ? (
+                                <AnimatePresence initial={false} mode="popLayout">
+                                    {activeAlerts.map(alert => (
+                                        <AlertItem key={alert.id} alert={alert} />
+                                    ))}
+                                </AnimatePresence>
+                            ) : (
+                                <div className="h-32 flex flex-col items-center justify-center text-text-muted border border-dashed border-white/10 rounded-xl">
+                                    <CheckCircle2 className="w-8 h-8 text-emerald-500/50 mb-2" />
+                                    <p className="text-xs">No active alerts</p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

@@ -35,7 +35,7 @@ app.prepare().then(() => {
     // API Routes
     server.use('/api/health', healthRouter);
     server.use('/api/dashboard', dashboardRouter);
-    server.use('/api/bookings', bookingsRouter);
+    // server.use('/api/bookings', bookingsRouter);
     server.use('/api/inbox', inboxRouter);
     server.use('/api/alerts', alertsRouter);
     server.use('/api/inventory', inventoryRouter);
