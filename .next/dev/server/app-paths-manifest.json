@@ -1,8 +1,14 @@
 {
+  "/(app)/activity/page": "app/(app)/activity/page.js",
+  "/(app)/alerts/page": "app/(app)/alerts/page.js",
+  "/(app)/automations/page": "app/(app)/automations/page.js",
   "/(app)/bookings/page": "app/(app)/bookings/page.js",
   "/(app)/dashboard/page": "app/(app)/dashboard/page.js",
   "/(app)/forms/page": "app/(app)/forms/page.js",
   "/(app)/inbox/page": "app/(app)/inbox/page.js",
+  "/(app)/inventory/page": "app/(app)/inventory/page.js",
   "/(app)/onboarding/page": "app/(app)/onboarding/page.js",
+  "/(app)/settings/page": "app/(app)/settings/page.js",
+  "/(app)/staff/page": "app/(app)/staff/page.js",
   "/page": "app/page.js"
 }
