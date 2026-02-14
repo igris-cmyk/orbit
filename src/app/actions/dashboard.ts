@@ -79,8 +79,15 @@ export async function getDashboardData(workspaceId?: string) {
 
         return {
             stats,
-            alerts: dbAlerts.length > 0 ? dbAlerts : mockAlerts, // Fallback to mock alerts if empty for nice UI
-            events: dbEvents.length > 0 ? dbEvents : mockEvents // Fallback to mock events
+            alerts: dbAlerts.length > 0 ? dbAlerts.map(a => ({ ...a, createdAt: a.createdAt.toISOString() })) : mockAlerts, // Fallback to mock alerts if empty for nice UI
+            events: dbEvents.length > 0 ? dbEvents.map(e => ({
+                ...e,
+                createdAt: e.createdAt.toISOString(),
+                // Ensure strict type compatibility if needed
+                eventType: e.eventType as any,
+                entityType: e.entityType || "",
+                entityId: e.entityId || ""
+            })) : mockEvents // Fallback to mock events
         };
 
     } catch (error) {
