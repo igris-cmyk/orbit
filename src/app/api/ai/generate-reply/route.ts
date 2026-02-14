@@ -1,4 +1,4 @@
-import { openai } from '@/lib/ai';
+import { huggingface } from '@/lib/ai';
 import { streamText } from 'ai';
 
 export const maxDuration = 30;
@@ -7,7 +7,7 @@ export async function POST(req: Request) {
     const { messages } = await req.json();
 
     const result = await streamText({
-        model: openai('gpt-4o'),
+        model: huggingface('Qwen/Qwen2.5-7B-Instruct'),
         system: `You are a helpful and professional customer support assistant for a service business called 'Orbit'.
     Your goal is to help staff members draft replies to customer inquiries.
     

@@ -1,5 +1,5 @@
-import { createOpenAI } from '@ai-sdk/openai';
+import { createHuggingFace } from '@ai-sdk/huggingface';
 
-export const openai = createOpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
+export const huggingface = createHuggingFace({
+    apiKey: process.env.HUGGINGFACE_API_KEY,
 });

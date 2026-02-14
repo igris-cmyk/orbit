@@ -275,7 +275,7 @@ export default function OnboardingPage() {
                                                 type={field.type}
                                                 placeholder={field.placeholder}
                                                 value={formData[field.key as keyof typeof formData] || ''}
-                                                onChange={(e) => updateField(field.key, e.target.value)}
+                                                onChange={(e) => updateField(field.key!, e.target.value)}
                                                 className="w-full glass rounded-xl px-4 py-3 text-sm text-text-primary bg-transparent border border-white/[0.06] focus:border-primary/40 focus:outline-none transition-colors placeholder:text-text-muted"
                                             />
                                         )}

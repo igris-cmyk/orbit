@@ -51,18 +51,34 @@ export async function getDashboardData(workspaceId?: string) {
         const pendingForms = 0;
 
         // 4. Alerts (Real alerts from DB)
-        const dbAlerts = await prisma.alert.findMany({
+        const dbAlertsRaw = await prisma.alert.findMany({
             where: { workspaceId, isRead: false },
             orderBy: { createdAt: 'desc' },
             take: 5
         });
 
+        const dbAlerts = dbAlertsRaw.map(alert => ({
+            ...alert,
+            type: alert.type as any, // Cast to match strict union type
+            severity: alert.severity as any, // Cast to match strict union type
+            createdAt: alert.createdAt.toISOString(),
+            description: alert.description || '' // Handle null description
+        }));
+
         // 5. Activity Events (Real from DB)
-        const dbEvents = await prisma.activityEvent.findMany({
+        const dbEventsRaw = await prisma.activityEvent.findMany({
             where: { workspaceId },
             orderBy: { createdAt: 'desc' },
             take: 10
         });
+
+        const dbEvents = dbEventsRaw.map(event => ({
+            ...event,
+            eventType: event.eventType as any, // Cast
+            createdAt: event.createdAt.toISOString(),
+            entityType: event.entityType || '', // Handle nulls if necessary
+            entityId: event.entityId || ''
+        }));
 
         // Construct Stats Object
         const stats: DashboardStats = {

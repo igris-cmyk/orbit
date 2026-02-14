@@ -350,12 +350,15 @@ export default function DashboardPage() {
                         entityType: 'booking', entityId: 'b-sim', createdAt: new Date().toISOString()
                     };
                     setEvents(prev => [newEvent, ...prev]);
-                    setStats(prev => ({
-                        ...prev,
-                        todayBookings: prev.todayBookings + 1,
-                        revenueToday: prev.revenueToday + 450,
-                        healthScore: Math.min(100, prev.healthScore + 2)
-                    }));
+                    setStats(prev => {
+                        if (!prev) return null;
+                        return {
+                            ...prev,
+                            todayBookings: prev.todayBookings + 1,
+                            revenueToday: prev.revenueToday + 450,
+                            healthScore: Math.min(100, prev.healthScore + 2)
+                        };
+                    });
                     setStatsTrend(prev => prev + 1);
                 }
             },
@@ -391,7 +394,7 @@ export default function DashboardPage() {
                         entityType: 'alert', entityId: newAlert.id, createdAt: new Date().toISOString()
                     };
                     setEvents(prev => [newEvent, ...prev]);
-                    setStats(prev => ({ ...prev, healthScore: prev.healthScore - 1 })); // Slight dip due to risk
+                    setStats(prev => prev ? ({ ...prev, healthScore: prev.healthScore - 1 }) : null); // Slight dip due to risk
                 }
             }
         ];
