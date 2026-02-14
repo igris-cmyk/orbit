@@ -6,6 +6,8 @@ import { User, Calendar, CheckCircle2, Clock, Mail, Loader2 } from 'lucide-react
 import { cn } from '@/lib/utils';
 import { AppShell } from '@/components/layout';
 import { getStaff } from '@/app/actions/staff';
+import { useIntelligence } from '@/context/intelligence-context';
+import { staffMembers as demoStaff } from '@/lib/mock-data';
 
 interface StaffMember {
     id: string;
@@ -26,15 +28,25 @@ const statusConfig = {
 export default function StaffPage() {
     const [staffList, setStaffList] = useState<StaffMember[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const { isDemoMode } = useIntelligence();
 
     useEffect(() => {
         async function load() {
+            if (isDemoMode) {
+                setStaffList(demoStaff.map(s => ({
+                    ...s,
+                    avatar: null,
+                    services: [],
+                })) as any);
+                setIsLoading(false);
+                return;
+            }
             const data = await getStaff();
             setStaffList(data as any);
             setIsLoading(false);
         }
         load();
-    }, []);
+    }, [isDemoMode]);
 
     if (isLoading) {
         return (

@@ -319,3 +319,78 @@ export const demoStats: DashboardStats = {
     revenueToday: 4250, // Increased
     bookingsThisWeek: [12, 15, 18, 14, 22, 19, 18], // Richer data
 };
+
+// ---- DEMO STAFF (for role-based demo) ----
+export interface DemoStaffMember {
+    id: string;
+    userId: string;
+    name: string;
+    email: string;
+    role: 'owner' | 'staff';
+    staffRole: string;
+    permissions: {
+        inbox: boolean;
+        bookings: boolean;
+        forms: boolean;
+        inventory: boolean;
+    };
+    avatar: string | null;
+    hasPassword: boolean;
+    status: 'active' | 'invited';
+}
+
+export interface DemoInvite {
+    id: string;
+    email: string;
+    name: string;
+    permissions: {
+        inbox: boolean;
+        bookings: boolean;
+        forms: boolean;
+        inventory: boolean;
+    };
+    expiresAt: string;
+    createdAt: string;
+}
+
+export const demoStaffMembers: DemoStaffMember[] = [
+    {
+        id: 'ds1', userId: 'du1', name: 'Jordan Blake', email: 'jordan@careops.com',
+        role: 'owner', staffRole: 'Admin', 
+        permissions: { inbox: true, bookings: true, forms: true, inventory: true },
+        avatar: null, hasPassword: true, status: 'active'
+    },
+    {
+        id: 'ds2', userId: 'du2', name: 'Alex Johnson', email: 'alex@careops.com',
+        role: 'staff', staffRole: 'Senior Technician',
+        permissions: { inbox: true, bookings: true, forms: true, inventory: false },
+        avatar: null, hasPassword: true, status: 'active'
+    },
+    {
+        id: 'ds3', userId: 'du3', name: 'Maria Garcia', email: 'maria@careops.com',
+        role: 'staff', staffRole: 'Cleaning Specialist',
+        permissions: { inbox: true, bookings: true, forms: false, inventory: false },
+        avatar: null, hasPassword: true, status: 'active'
+    },
+    {
+        id: 'ds4', userId: 'du4', name: 'Robert Davis', email: 'robert@careops.com',
+        role: 'staff', staffRole: 'Plumbing Expert',
+        permissions: { inbox: false, bookings: true, forms: true, inventory: true },
+        avatar: null, hasPassword: true, status: 'active'
+    },
+    {
+        id: 'ds5', userId: 'du5', name: 'Lisa Wang', email: 'lisa@careops.com',
+        role: 'staff', staffRole: 'Office Manager',
+        permissions: { inbox: true, bookings: true, forms: true, inventory: true },
+        avatar: null, hasPassword: false, status: 'invited'
+    },
+];
+
+export const demoPendingInvites: DemoInvite[] = [
+    {
+        id: 'di1', email: 'sam@careops.com', name: 'Sam Patel',
+        permissions: { inbox: true, bookings: true, forms: true, inventory: false },
+        expiresAt: '2026-02-21T00:00:00Z', createdAt: '2026-02-14T10:30:00Z'
+    },
+];
+

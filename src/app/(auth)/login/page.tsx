@@ -22,8 +22,9 @@ export default function LoginPage() {
         const password = formData.get('password') as string;
 
         try {
-            await login({ email, password });
-            router.push('/dashboard');
+            const result = await login({ email, password });
+            const destination = result?.role === 'staff' ? '/dashboard' : '/dashboard';
+            router.push(destination);
             router.refresh();
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Something went wrong');
@@ -53,6 +54,14 @@ export default function LoginPage() {
                 </div>
 
                 <div className="glass rounded-3xl p-8 border border-white/[0.08] shadow-2xl">
+                    <div className="p-3 mb-6 rounded-xl bg-primary/10 border border-primary/20">
+                        <p className="text-xs text-primary-light text-center font-medium">
+                            Demo Access:<br/>
+                            Admin: demo@orbit.app / demo123<br/>
+                            Staff: staff@orbit.app / demo123
+                        </p>
+                    </div>
+
                     <form onSubmit={handleSubmit} className="space-y-5">
                         {error && (
                             <div className="p-3.5 rounded-xl bg-error/10 border border-error/20 text-error text-sm text-center">

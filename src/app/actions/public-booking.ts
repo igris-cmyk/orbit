@@ -37,7 +37,7 @@ export async function getPublicServices(workspaceId?: string) {
         where: { workspaceId },
         select: {
             id: true,
-            slug: true,
+            // slug: true, // Removed as it doesn't exist in schema yet
             name: true,
             description: true,
             durationMin: true,

@@ -83,6 +83,7 @@ export default function OnboardingPage() {
 
     const validateStep = () => {
         const step = steps[currentStep];
+        if (!step) return false;
         for (const field of step.fields) {
             if (field.key && !formData[field.key as keyof typeof formData]) {
                 // Special case for optional fields or toggles if any?
@@ -114,6 +115,10 @@ export default function OnboardingPage() {
     };
 
     const submitOnboarding = async () => {
+        if (!formData.businessName || !formData.email) {
+            alert('Business Name and Email are required.');
+            return;
+        }
         setIsSubmitting(true);
         try {
             const payload = {
@@ -153,6 +158,35 @@ export default function OnboardingPage() {
         if (currentStep > 0) setCurrentStep(prev => prev - 1);
     };
 
+    const isStepAccessible = (index: number) => {
+        // Step is accessible if it's the current step, or a previous step,
+        // or the immediate next step if current is completed (simplified: allow navigation to any visited step + 1?
+        // Better: Allow navigation only if all PREVIOUS steps are valid?
+        // Simplest: Only allow clicking checked steps or current step.
+        // Actually, let's just use completedSteps set.
+        // But we want to allow going back freely?
+        // Let's enforce: You can go to any step <= max(completedSteps) + 1
+        // For now, let's strictly restrict sidebar to Prevent skipping.
+        if (completedSteps.has(index)) return true;
+        if (index === currentStep) return true;
+        
+        // Allow going to next step only if current is completed? 
+        // Logic: if I am at step 0, I can click step 0.
+        // If I completed 0, I can click 1.
+        // So we need to calculate 'furthest reachable step'.
+        // Let's simplified: Disable sidebar for future steps unless we have completed up to that point.
+        // For simplicity: Only allow clicking if index <= currentStep + 1 AND previous steps are done?
+        // Let's just disable sidebar navigation for "future" steps that haven't been visited/completed.
+        // If I am on step 0, step 1 is disabled.
+        // If I finish step 0, I am moved to step 1. Step 0 is 'completed'.
+        // So I can click 0 and 1.
+        
+        // Find the first missing step. I can't go past it.
+        // This is complex. Let's just rely on linear flow and disable sidebar skipping for now or make it read-only for progress.
+        // Or just allow going back.
+        return index <= Math.max(0, ...Array.from(completedSteps), currentStep);
+    };
+
     const progress = ((completedSteps.size) / steps.length) * 100;
     const step = steps[currentStep];
 
@@ -171,16 +205,18 @@ export default function OnboardingPage() {
                     {steps.map((s, index) => {
                         const isCompleted = completedSteps.has(index);
                         const isCurrent = index === currentStep;
+                        const accessible = isStepAccessible(index);
                         const Icon = s.icon;
 
                         return (
                             <button
                                 key={s.id}
-                                onClick={() => setCurrentStep(index)}
+                                onClick={() => accessible && !isSubmitting && setCurrentStep(index)}
+                                disabled={!accessible || isSubmitting}
                                 className={cn(
                                     'w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition-all',
                                     isCurrent ? 'bg-white/[0.06] border border-white/[0.08]' :
-                                        isCompleted ? 'hover:bg-white/[0.04]' : 'opacity-50'
+                                        isCompleted ? 'hover:bg-white/[0.04]' : 'opacity-50 cursor-not-allowed'
                                 )}
                             >
                                 <div className={cn(
@@ -238,13 +274,13 @@ export default function OnboardingPage() {
                                 <div className="flex items-center gap-2 text-xs text-text-muted mb-3">
                                     <span className="font-mono">Step {currentStep + 1} of {steps.length}</span>
                                 </div>
-                                <h1 className="text-2xl font-bold text-text-primary mb-2">{step.title}</h1>
-                                <p className="text-sm text-text-secondary">{step.description}</p>
+                                <h1 className="text-2xl font-bold text-text-primary mb-2">{step?.title}</h1>
+                                <p className="text-sm text-text-secondary">{step?.description}</p>
                             </div>
 
                             {/* Fields */}
                             <div className="space-y-5 mb-8">
-                                {step.fields.map((field) => (
+                                {step?.fields.map((field) => (
                                     <div key={field.label}>
                                         <label className="block text-sm font-medium text-text-secondary mb-2">
                                             {field.label}
@@ -260,8 +296,8 @@ export default function OnboardingPage() {
                                             <select
                                                 className="w-full rounded-xl px-4 py-3 text-sm text-text-primary border border-white/[0.06] focus:border-primary/40 focus:outline-none transition-colors"
                                                 style={{ backgroundColor: '#1a1a2e' }}
-                                                value={formData.industry}
-                                                onChange={(e) => updateField('industry', e.target.value)}
+                                                value={formData[field.key as keyof typeof formData] || ''}
+                                                onChange={(e) => updateField(field.key!, e.target.value)}
                                             >
                                                 <option value="" style={{ backgroundColor: '#1a1a2e', color: '#e2e8f0' }}>Select your industry</option>
                                                 <option value="cleaning" style={{ backgroundColor: '#1a1a2e', color: '#e2e8f0' }}>Cleaning Services</option>
@@ -288,7 +324,8 @@ export default function OnboardingPage() {
                                 {currentStep > 0 && (
                                     <button
                                         onClick={handleBack}
-                                        className="flex items-center gap-2 px-5 py-3 rounded-xl glass border border-white/[0.06] text-sm font-medium text-text-secondary hover:text-text-primary hover:bg-white/[0.06] transition-all"
+                                        disabled={isSubmitting}
+                                        className="flex items-center gap-2 px-5 py-3 rounded-xl glass border border-white/[0.06] text-sm font-medium text-text-secondary hover:text-text-primary hover:bg-white/[0.06] transition-all disabled:opacity-50"
                                     >
                                         <ArrowLeft className="w-4 h-4" />
                                         Back
@@ -296,7 +333,8 @@ export default function OnboardingPage() {
                                 )}
                                 <button
                                     onClick={handleNext}
-                                    className="flex-1 flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-primary to-accent-violet text-white text-sm font-medium hover:opacity-90 transition-all shadow-glow"
+                                    disabled={isSubmitting}
+                                    className="flex-1 flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-primary to-accent-violet text-white text-sm font-medium hover:opacity-90 transition-all shadow-glow disabled:opacity-70"
                                 >
                                     {isSubmitting ? (
                                         <>

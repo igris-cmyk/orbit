@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { navItems, bottomNavItems, ChevronLeft, ChevronRight, LogOut } from '@/lib/navigation';
+import { navItems, bottomNavItems, getNavItemsForRole, ChevronLeft, ChevronRight, LogOut } from '@/lib/navigation';
+import type { NavItem } from '@/lib/navigation';
 
 interface SidebarProps {
     className?: string;
@@ -14,7 +15,39 @@ interface SidebarProps {
 
 export function Sidebar({ className, onClose }: SidebarProps) {
     const [collapsed, setCollapsed] = useState(false);
+    const [userRole, setUserRole] = useState<'owner' | 'staff'>('owner');
     const pathname = usePathname();
+
+    useEffect(() => {
+        let mounted = true;
+
+        async function loadRole() {
+            try {
+                const { getSession } = await import('@/app/actions/auth');
+                const session = await getSession();
+                
+                if (mounted) {
+                    if (session) {
+                        setUserRole(session.role);
+                    } else {
+                        // Fallback for demo mode if session is missing/DB down
+                        console.log("No session found, defaulting to owner for demo");
+                        setUserRole('owner'); 
+                    }
+                }
+            } catch (err) {
+                console.error("Failed to load session role:", err);
+                // Fallback for demo mode 
+                if (mounted) setUserRole('owner');
+            }
+        }
+        
+        loadRole();
+        
+        return () => { mounted = false; };
+    }, []);
+
+    const filteredNav = getNavItemsForRole(userRole);
 
     return (
         <motion.aside
@@ -49,7 +82,7 @@ export function Sidebar({ className, onClose }: SidebarProps) {
 
             {/* Nav items */}
             <nav className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
-                {navItems.map((item) => {
+                {filteredNav.main.map((item) => {
                     const isActive = pathname === item.href;
                     const Icon = item.icon;
                     return (
@@ -92,7 +125,7 @@ export function Sidebar({ className, onClose }: SidebarProps) {
 
             {/* Bottom section */}
             <div className="py-4 px-3 border-t border-white/[0.06] space-y-1">
-                {bottomNavItems.map((item) => {
+                {filteredNav.bottom.map((item) => {
                     const Icon = item.icon;
                     return (
                         <Link

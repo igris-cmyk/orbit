@@ -22,6 +22,7 @@ model Workspace {
   inventoryItems InventoryItem[]
   services       Service[]
   staffMembers   StaffMember[]
+  staffInvites   StaffInvite[]
   users          User[]
 
   @@map("workspaces")
@@ -199,9 +200,25 @@ model StaffMember {
   workspaceId      String    @map("workspace_id")
   userId           String    @map("user_id")
   role             String?   @db.VarChar(100)
+  permissions      Json?     // { inbox: bool, bookings: bool, forms: bool, inventory: bool }
   availabilityJson Json?     @map("availability_json")
   user             User      @relation(fields: [userId], references: [id])
   workspace        Workspace @relation(fields: [workspaceId], references: [id])
 
   @@map("staff_members")
+}
+
+model StaffInvite {
+  id          String    @id @default(cuid())
+  workspaceId String    @map("workspace_id")
+  email       String    @db.VarChar(255)
+  name        String    @db.VarChar(255)
+  token       String    @unique
+  permissions Json?     // { inbox: bool, bookings: bool, forms: bool, inventory: bool }
+  acceptedAt  DateTime? @map("accepted_at")
+  expiresAt   DateTime  @map("expires_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+
+  @@map("staff_invites")
 }

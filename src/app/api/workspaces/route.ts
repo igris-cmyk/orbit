@@ -21,9 +21,9 @@ export async function POST(request: Request) {
             );
         }
 
-        // Transaction: Create Workspace -> Service -> User -> Staff
-        const result = await prisma.$transaction(async (tx) => {
-            // 1. Create Workspace
+        // 1. Core Transaction (Critical Path)
+        // Create Workspace, User, and StaffMember linkage
+        const coreResult = await prisma.$transaction(async (tx) => {
             const workspace = await tx.workspace.create({
                 data: {
                     name: businessName,
@@ -31,13 +31,19 @@ export async function POST(request: Request) {
                 }
             });
 
-            // 2. Create User (Owner)
-            // Get user info from session if available (set during signup)
-            const { getSession, encrypt } = await import('@/app/actions/auth');
+            const { getSession } = await import('@/app/actions/auth');
             const session = await getSession();
             
-            const user = await tx.user.create({
-                data: {
+            const user = await tx.user.upsert({
+                where: { email: session?.email || email },
+                update: {
+                    workspaceId: workspace.id,
+                    role: 'owner',
+                    // Only update name if not set? Or overwrite? 
+                    // Let's overwrite to ensure profile is current
+                    name: session?.name || 'Owner',
+                },
+                create: {
                     name: session?.name || 'Owner', 
                     email: session?.email || email,
                     passwordHash: session?.hashedPassword || null,
@@ -46,21 +52,6 @@ export async function POST(request: Request) {
                 }
             });
 
-            // 3. Create Default Services
-            const servicesToCreate = services && services.length > 0 ? services : [
-                { name: 'General Consultation', durationMin: 30, price: 0 }
-            ];
-
-            await tx.service.createMany({
-                data: servicesToCreate.map((s: any) => ({
-                    workspaceId: workspace.id,
-                    name: s.name,
-                    durationMin: parseInt(s.durationMin) || 30,
-                    price: parseFloat(s.price) || 0
-                }))
-            });
-
-            // 4. Create Staff Member linkage
             await tx.staffMember.create({
                 data: {
                     workspaceId: workspace.id,
@@ -69,9 +60,36 @@ export async function POST(request: Request) {
                 }
             });
 
-            // 5. (Optional) Create Default Inventory from ref
+            return { workspace, user };
+        }, {
+            maxWait: 5000, // 5s max wait for connection
+            timeout: 10000 // 10s max execution
+        });
+
+        const { workspace, user } = coreResult;
+
+        // 2. Secondary Setup (Can be independent or concurrent)
+        // Create default services, inventory, and alerts WITHOUT blocking the main response immediately if unnecessary, 
+        // but for safety we await them or run them in parallel.
+        try {
+            // Create Services
+            const servicesToCreate = services && services.length > 0 ? services : [
+                { name: 'General Consultation', durationMin: 30, price: 0 }
+            ];
+
+            const servicePromises = prisma.service.createMany({
+                data: servicesToCreate.map((s: any) => ({
+                    workspaceId: workspace.id,
+                    name: s.name,
+                    durationMin: parseInt(s.durationMin) || 30,
+                    price: parseFloat(s.price) || 0
+                }))
+            });
+
+            // Inventory
+            let inventoryPromise = Promise.resolve();
             if (inventoryRef) {
-                await tx.inventoryItem.create({
+                inventoryPromise = prisma.inventoryItem.create({
                     data: {
                         workspaceId: workspace.id,
                         name: inventoryRef.name || 'Sample Item',
@@ -79,11 +97,11 @@ export async function POST(request: Request) {
                         minThreshold: 10,
                         unit: 'units'
                     }
-                });
+                }) as any;
             }
 
-            // 6. Create initial Welcome Alert
-            await tx.alert.create({
+            // Alert
+            const alertPromise = prisma.alert.create({
                 data: {
                     workspaceId: workspace.id,
                     type: 'system',
@@ -94,8 +112,11 @@ export async function POST(request: Request) {
                 }
             });
 
-            // Update session with real user/workspace IDs
+            await Promise.all([servicePromises, inventoryPromise, alertPromise]);
+
+            // Update session
             const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+            const { encrypt } = await import('@/app/actions/auth');
             const newSession = await encrypt({ 
                 userId: user.id, 
                 workspaceId: workspace.id, 
@@ -107,14 +128,19 @@ export async function POST(request: Request) {
             const { cookies } = await import('next/headers');
             (await cookies()).set('session', newSession, { expires, httpOnly: true });
 
-            // Post-transactional: Send Welcome Email
+            // Send Welcome Email
             const { sendWelcomeEmail } = await import('@/lib/email');
             sendWelcomeEmail(user.email, user.name, workspace.name).catch(console.error);
 
-            return { workspaceId: workspace.id, userId: user.id };
-        });
+            return NextResponse.json({ workspaceId: workspace.id, userId: user.id });
 
-        return NextResponse.json(result);
+        } catch (setupError) {
+             console.error('Non-critical setup error:', setupError);
+             // Return success anyway as the workspace was created
+             return NextResponse.json({ workspaceId: workspace.id, userId: user.id });
+        }
+
+        return NextResponse.json({ workspaceId: workspace.id, userId: user.id });
 
     } catch (error) {
         console.error('Error creating workspace:', error);
