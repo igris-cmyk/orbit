@@ -14,6 +14,7 @@ import { IntelligenceProvider, useIntelligence } from '@/context/intelligence-co
 import { CopilotPanel } from '@/components/dashboard/copilot-panel';
 import { StrategicInsights } from '@/components/dashboard/strategic-insights';
 import { InventoryForecast } from '@/components/dashboard/inventory-forecast';
+import { ImpactVisualizer } from '@/components/dashboard/impact-visualizer';
 
 // ==========================================
 // 1. SYSTEM STATUS BAR (Top)
@@ -299,9 +300,9 @@ function DashboardContent() {
 
                 {/* CENTER COLUMN: HEALTH & COPILOT (5 cols) */}
                 <div className="col-span-12 lg:col-span-5 flex flex-col gap-6 h-full min-h-[500px] lg:min-h-0">
-                    {/* Hero Health Score */}
+                    {/* Hero Impact Visualizer */}
                     <div className="flex-none">
-                        <BusinessHealthHero />
+                        <ImpactVisualizer />
                     </div>
 
                     {/* Copilot - Flex grow to fill remaining space */}
