@@ -15,6 +15,7 @@ import { CopilotPanel } from '@/components/dashboard/copilot-panel';
 import { StrategicInsights } from '@/components/dashboard/strategic-insights';
 import { InventoryForecast } from '@/components/dashboard/inventory-forecast';
 import { ImpactVisualizer } from '@/components/dashboard/impact-visualizer';
+import { MorningBriefing } from '@/components/dashboard/morning-briefing';
 
 // ==========================================
 // 1. SYSTEM STATUS BAR (Top)
@@ -285,6 +286,8 @@ function DashboardContent() {
                             </button>
                         </div>
                         <span className="text-xs font-mono text-text-muted">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</span>
+                        <div className="h-4 w-px bg-white/10" />
+                        <MorningBriefing />
                     </div>
                 </div>
                 <SystemStatusBar />
