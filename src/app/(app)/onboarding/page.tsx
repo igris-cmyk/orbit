@@ -5,16 +5,17 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import {
     Building2, Mail, Calendar, FileText, Package,
-    CheckCircle2, ArrowRight, ArrowLeft, Sparkles
+    CheckCircle2, ArrowRight, ArrowLeft, Sparkles, Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ApiClient } from '@/lib/api-client';
 
 interface Step {
     id: number;
     title: string;
     description: string;
     icon: React.ElementType;
-    fields: { label: string; placeholder: string; type: string }[];
+    fields: { label: string; placeholder: string; type: string; key?: string }[];
 }
 
 const steps: Step[] = [
@@ -22,40 +23,40 @@ const steps: Step[] = [
         id: 1, title: 'Create Workspace', description: 'Name your business and choose your industry',
         icon: Building2,
         fields: [
-            { label: 'Business Name', placeholder: 'e.g. Sparkle Clean Co.', type: 'text' },
-            { label: 'Industry', placeholder: 'Select your industry', type: 'select' },
+            { label: 'Business Name', placeholder: 'e.g. Sparkle Clean Co.', type: 'text', key: 'businessName' },
+            { label: 'Industry', placeholder: 'Select your industry', type: 'select', key: 'industry' },
         ],
     },
     {
         id: 2, title: 'Connect Communications', description: 'Set up your email and SMS channels',
         icon: Mail,
         fields: [
-            { label: 'Business Email', placeholder: 'hello@yourbusiness.com', type: 'email' },
-            { label: 'Business Phone', placeholder: '+1 (555) 000-0000', type: 'tel' },
+            { label: 'Business Email', placeholder: 'hello@yourbusiness.com', type: 'email', key: 'email' },
+            { label: 'Business Phone', placeholder: '+1 (555) 000-0000', type: 'tel', key: 'phone' },
         ],
     },
     {
         id: 3, title: 'Configure Bookings', description: 'Add your services and set availability',
         icon: Calendar,
         fields: [
-            { label: 'First Service Name', placeholder: 'e.g. Deep Cleaning', type: 'text' },
-            { label: 'Duration (minutes)', placeholder: '60', type: 'number' },
+            { label: 'First Service Name', placeholder: 'e.g. Deep Cleaning', type: 'text', key: 'serviceName' },
+            { label: 'Duration (minutes)', placeholder: '60', type: 'number', key: 'serviceDuration' },
         ],
     },
     {
         id: 4, title: 'Add Forms', description: 'Choose forms to send to clients automatically',
         icon: FileText,
         fields: [
-            { label: 'Intake Form', placeholder: 'Enabled by default', type: 'toggle' },
-            { label: 'Feedback Survey', placeholder: 'Enabled by default', type: 'toggle' },
+            { label: 'Intake Form', placeholder: 'Enabled by default', type: 'toggle', key: 'formIntake' },
+            { label: 'Feedback Survey', placeholder: 'Enabled by default', type: 'toggle', key: 'formFeedback' },
         ],
     },
     {
         id: 5, title: 'Set Up Inventory', description: 'Track supplies and get smart restock alerts',
         icon: Package,
         fields: [
-            { label: 'First Item', placeholder: 'e.g. Cleaning Supplies', type: 'text' },
-            { label: 'Current Stock', placeholder: '50', type: 'number' },
+            { label: 'First Item', placeholder: 'e.g. Cleaning Supplies', type: 'text', key: 'inventoryItem' },
+            { label: 'Current Stock', placeholder: '50', type: 'number', key: 'inventoryStock' },
         ],
     },
 ];
@@ -63,15 +64,89 @@ const steps: Step[] = [
 export default function OnboardingPage() {
     const [currentStep, setCurrentStep] = useState(0);
     const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    // Form State
+    const [formData, setFormData] = useState({
+        businessName: '',
+        industry: '',
+        email: '',
+        phone: '',
+        serviceName: '',
+        serviceDuration: '',
+        servicePrice: '100', // Default
+        inventoryItem: '',
+        inventoryStock: '',
+    });
+
     const router = useRouter();
 
-    const handleNext = () => {
+    const validateStep = () => {
+        const step = steps[currentStep];
+        for (const field of step.fields) {
+            if (field.key && !formData[field.key as keyof typeof formData]) {
+                // Special case for optional fields or toggles if any?
+                // For now, assume text/email/tel/select are required.
+                if (field.type !== 'toggle' && field.type !== 'number') {
+                    // number fields like stock/duration might be optional or have defaults? 
+                    // Actually duration has default logic in submit. 
+                    // Let's enforce Business Name (step 0) and Email (step 1).
+                    if (['businessName', 'email'].includes(field.key)) {
+                        alert(`${field.label} is required`);
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    };
+
+    const handleNext = async () => {
+        if (!validateStep()) return;
+
         setCompletedSteps(prev => new Set([...prev, currentStep]));
+
         if (currentStep < steps.length - 1) {
             setCurrentStep(prev => prev + 1);
         } else {
-            router.push('/dashboard');
+            await submitOnboarding();
         }
+    };
+
+    const submitOnboarding = async () => {
+        setIsSubmitting(true);
+        try {
+            const payload = {
+                businessName: formData.businessName,
+                industry: formData.industry,
+                email: formData.email,
+                phone: formData.phone,
+                services: [{
+                    name: formData.serviceName || 'Standard Service',
+                    durationMin: formData.serviceDuration || 60,
+                    price: formData.servicePrice
+                }],
+                inventoryRef: formData.inventoryItem ? {
+                    name: formData.inventoryItem,
+                    stock: formData.inventoryStock
+                } : undefined
+            };
+
+            const result = await ApiClient.post<{ workspaceId: string }>('/workspaces', payload);
+
+            // Redirect to dashboard (in real app, we might store token/session here)
+            router.push('/dashboard');
+        } catch (error) {
+            console.error('Onboarding failed:', error);
+            // Show the actual error message from the API
+            const message = error instanceof Error ? error.message : 'Failed to create workspace';
+            alert(`Error: ${message}`);
+            setIsSubmitting(false);
+        }
+    };
+
+    const updateField = (field: string, value: string) => {
+        setFormData(prev => ({ ...prev, [field]: value }));
     };
 
     const handleBack = () => {
@@ -182,7 +257,12 @@ export default function OnboardingPage() {
                                                 </div>
                                             </div>
                                         ) : field.type === 'select' ? (
-                                            <select className="w-full rounded-xl px-4 py-3 text-sm text-text-primary border border-white/[0.06] focus:border-primary/40 focus:outline-none transition-colors" style={{ backgroundColor: '#1a1a2e' }}>
+                                            <select
+                                                className="w-full rounded-xl px-4 py-3 text-sm text-text-primary border border-white/[0.06] focus:border-primary/40 focus:outline-none transition-colors"
+                                                style={{ backgroundColor: '#1a1a2e' }}
+                                                value={formData.industry}
+                                                onChange={(e) => updateField('industry', e.target.value)}
+                                            >
                                                 <option value="" style={{ backgroundColor: '#1a1a2e', color: '#e2e8f0' }}>Select your industry</option>
                                                 <option value="cleaning" style={{ backgroundColor: '#1a1a2e', color: '#e2e8f0' }}>Cleaning Services</option>
                                                 <option value="hvac" style={{ backgroundColor: '#1a1a2e', color: '#e2e8f0' }}>HVAC &amp; Plumbing</option>
@@ -194,6 +274,8 @@ export default function OnboardingPage() {
                                             <input
                                                 type={field.type}
                                                 placeholder={field.placeholder}
+                                                value={formData[field.key as keyof typeof formData] || ''}
+                                                onChange={(e) => updateField(field.key, e.target.value)}
                                                 className="w-full glass rounded-xl px-4 py-3 text-sm text-text-primary bg-transparent border border-white/[0.06] focus:border-primary/40 focus:outline-none transition-colors placeholder:text-text-muted"
                                             />
                                         )}
@@ -216,7 +298,12 @@ export default function OnboardingPage() {
                                     onClick={handleNext}
                                     className="flex-1 flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-primary to-accent-violet text-white text-sm font-medium hover:opacity-90 transition-all shadow-glow"
                                 >
-                                    {currentStep === steps.length - 1 ? (
+                                    {isSubmitting ? (
+                                        <>
+                                            Launching...
+                                            <Loader2 className="w-4 h-4 animate-spin" />
+                                        </>
+                                    ) : currentStep === steps.length - 1 ? (
                                         <>
                                             Launch Orbit
                                             <Sparkles className="w-4 h-4" />

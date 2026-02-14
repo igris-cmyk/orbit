@@ -1,5 +1,21 @@
 {
-  "node": {},
+  "node": {
+    "400358601bd8d97458dcb3e36b7da899cde0017739": {
+      "workers": {
+        "app/(app)/dashboard/page": {
+          "moduleId": "[project]/.next-internal/server/app/(app)/dashboard/page/actions.js { ACTIONS_MODULE0 => \"[project]/src/app/actions/dashboard.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+          "async": false,
+          "exportedName": "getDashboardData",
+          "filename": "src/app/actions/dashboard.ts"
+        }
+      },
+      "layer": {
+        "app/(app)/dashboard/page": "action-browser"
+      },
+      "filename": "src/app/actions/dashboard.ts",
+      "exportedName": "getDashboardData"
+    }
+  },
   "edge": {},
-  "encryptionKey": "ayg0fm7EFPD1fYlMq6JywxHQvcYQ2k/C4rrbLKZWamY="
+  "encryptionKey": "KoFabjOgaLvCI2X1jebn0On8iGjt36XuRccbgrLY2bs="
 }

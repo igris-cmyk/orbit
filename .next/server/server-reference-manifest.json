@@ -1,5 +1,21 @@
 {
-  "node": {},
+  "node": {
+    "40a24fcea16e67ac0660ded24d2a07221cacd7a884": {
+      "workers": {
+        "app/(app)/dashboard/page": {
+          "moduleId": 38150,
+          "async": false,
+          "exportedName": "getDashboardData",
+          "filename": "src/app/actions/dashboard.ts"
+        }
+      },
+      "layer": {
+        "app/(app)/dashboard/page": "action-browser"
+      },
+      "filename": "src/app/actions/dashboard.ts",
+      "exportedName": "getDashboardData"
+    }
+  },
   "edge": {},
-  "encryptionKey": "7SBGvQEWhtnygjHlkXjP1IaUAIRDhOzjYuU0T2k60E4="
+  "encryptionKey": "dJlj7KGErRry+KN3txCBZSZDRsmkefNbw88QFHPCnLg="
 }

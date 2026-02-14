@@ -1,0 +1,78 @@
+"use client";
+
+import { AppShell } from "@/components/layout/app-shell";
+import { cn } from "@/lib/utils";
+import { Building2, CreditCard, Users, Wrench } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const settingsNav = [
+    {
+        title: "General",
+        href: "/settings/general",
+        icon: Building2,
+        description: "Manage your business profile and preferences",
+    },
+    {
+        title: "Services",
+        href: "/settings/services",
+        icon: Wrench,
+        description: "Configure the services you offer to customers",
+    },
+    {
+        title: "Staff",
+        href: "/settings/staff",
+        icon: Users,
+        description: "Manage your team members and their roles",
+    },
+    {
+        title: "Billing",
+        href: "/settings/billing",
+        icon: CreditCard,
+        description: "View your subscription and payment history",
+    },
+];
+
+export default function SettingsLayout({
+    children,
+}: {
+    children: React.ReactNode;
+}) {
+    const pathname = usePathname();
+
+    return (
+        <AppShell title="Settings" subtitle="Manage your workspace preferences">
+            <div className="flex flex-col lg:flex-row gap-6 h-[calc(100vh-8rem)]">
+                {/* Settings Sidebar */}
+                <div className="w-full lg:w-64 flex-shrink-0 space-y-1">
+                    {settingsNav.map((item) => {
+                        const isActive = pathname === item.href;
+                        const Icon = item.icon;
+                        return (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                className={cn(
+                                    "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group relative",
+                                    isActive
+                                        ? "text-text-primary bg-white/[0.08]"
+                                        : "text-text-secondary hover:text-text-primary hover:bg-white/[0.04]"
+                                )}
+                            >
+                                <Icon className={cn("w-4 h-4", isActive && "text-primary-light")} />
+                                <span>{item.title}</span>
+                            </Link>
+                        );
+                    })}
+                </div>
+
+                {/* Content Area */}
+                <div className="flex-1 overflow-y-auto pr-2">
+                    <div className="max-w-3xl">
+                        {children}
+                    </div>
+                </div>
+            </div>
+        </AppShell>
+    );
+}

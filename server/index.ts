@@ -30,8 +30,6 @@ app.prepare().then(() => {
         origin: dev ? 'http://localhost:3000' : undefined,
         credentials: true,
     }));
-    server.use(express.json());
-
     // API Routes
     server.use('/api/health', healthRouter);
     server.use('/api/dashboard', dashboardRouter);
@@ -43,7 +41,7 @@ app.prepare().then(() => {
     server.use('/api/simulation', simulationRouter);
 
     // Next.js page handler (everything else)
-    server.all('/{*path}', (req, res) => {
+    server.all(/(.*)/, (req, res) => {
         return handle(req, res);
     });
 

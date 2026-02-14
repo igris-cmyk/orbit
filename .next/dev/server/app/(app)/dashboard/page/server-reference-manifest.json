@@ -1,4 +1,20 @@
 {
-  "node": {},
+  "node": {
+    "400358601bd8d97458dcb3e36b7da899cde0017739": {
+      "workers": {
+        "app/(app)/dashboard/page": {
+          "moduleId": "[project]/.next-internal/server/app/(app)/dashboard/page/actions.js { ACTIONS_MODULE0 => \"[project]/src/app/actions/dashboard.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+          "async": false,
+          "exportedName": "getDashboardData",
+          "filename": "src/app/actions/dashboard.ts"
+        }
+      },
+      "layer": {
+        "app/(app)/dashboard/page": "action-browser"
+      },
+      "exportedName": "getDashboardData",
+      "filename": "src/app/actions/dashboard.ts"
+    }
+  },
   "edge": {}
 }

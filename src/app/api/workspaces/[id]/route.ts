@@ -1,4 +1,3 @@
-
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
@@ -11,19 +10,8 @@ export async function GET(
     try {
         const workspace = await prisma.workspace.findUnique({
             where: { id },
-            select: {
-                id: true,
-                name: true,
-                industry: true,
-                services: {
-                    select: {
-                        id: true,
-                        name: true,
-                        durationMin: true,
-                        price: true
-                    }
-                }
-            }
+            // In a real app we would include settings relation if it existed
+            // For now we just return the workspace
         });
 
         if (!workspace) {
@@ -36,6 +24,36 @@ export async function GET(
         return NextResponse.json(workspace);
     } catch (error) {
         console.error('Error fetching workspace:', error);
+        return NextResponse.json(
+            { error: 'Internal Server Error' },
+            { status: 500 }
+        );
+    }
+}
+
+export async function PATCH(
+    request: Request,
+    { params }: { params: Promise<{ id: string }> }
+) {
+    const { id } = await params;
+
+    try {
+        const body = await request.json();
+        const { businessName, industry } = body;
+
+        // Update Workspace
+        const workspace = await prisma.workspace.update({
+            where: { id },
+            data: {
+                name: businessName,
+                industry: industry
+            }
+        });
+
+        return NextResponse.json(workspace);
+
+    } catch (error) {
+        console.error('Error updating workspace:', error);
         return NextResponse.json(
             { error: 'Internal Server Error' },
             { status: 500 }

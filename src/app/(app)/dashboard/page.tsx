@@ -10,13 +10,9 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
-    dashboardStats as initialStats,
-    alerts as initialAlerts,
-    activityEvents as initialEvents,
-    bookings as initialBookings,
-    inventoryItems as initialInventory,
     type Alert, type ActivityEvent, type DashboardStats, type InventoryItem
 } from '@/lib/mock-data';
+import { getDashboardData } from '@/app/actions/dashboard';
 
 // ==========================================
 // 1. SYSTEM STATUS BAR (Top)
@@ -301,12 +297,32 @@ function AlertItem({ alert }: { alert: Alert }) {
 // ==========================================
 export default function DashboardPage() {
     // --- STATE ---
-    const [stats, setStats] = useState<DashboardStats>(initialStats);
+    const [stats, setStats] = useState<DashboardStats | null>(null);
     const [statsTrend, setStatsTrend] = useState(5);
-    const [alerts, setAlerts] = useState<Alert[]>(initialAlerts);
-    const [events, setEvents] = useState<ActivityEvent[]>(initialEvents);
-    const [inventory, setInventory] = useState<InventoryItem[]>(initialInventory);
+    const [alerts, setAlerts] = useState<Alert[]>([]);
+    const [events, setEvents] = useState<ActivityEvent[]>([]);
+    const [inventory, setInventory] = useState<InventoryItem[]>([]);
     const [isSimulating, setIsSimulating] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
+
+    // Load Data
+    useEffect(() => {
+        async function load() {
+            try {
+                const data = await getDashboardData();
+                if (data.stats) setStats(data.stats);
+                if (data.alerts) setAlerts(data.alerts);
+                if (data.events) setEvents(data.events);
+                // Inventory still mocked for now as we didn't build full inventory API
+                // setInventory(data.inventory); 
+            } catch (e) {
+                console.error(e);
+            } finally {
+                setIsLoading(false);
+            }
+        }
+        load();
+    }, []);
 
     // --- SIMULATION LOGIC ---
     const runSimulation = useCallback(() => {
@@ -389,6 +405,10 @@ export default function DashboardPage() {
 
     // Derived states
     const activeAlerts = alerts.filter(a => !a.isRead);
+
+    if (isLoading || !stats) {
+        return <div className="min-h-screen flex items-center justify-center text-text-muted">Loading Dashboard...</div>;
+    }
 
     return (
         <div className="space-y-6 max-w-[1600px] mx-auto">
