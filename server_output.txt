@@ -1,6 +1,0 @@
-
-> orbit@0.1.0 dev
-> tsx server/index.ts
-
-⨯ Unable to acquire lock at /home/noah77/Videos/orbit/.next/dev/lock, is another instance of next dev running?
-  Suggestion: If you intended to restart next dev, terminate the other process, and then try again.
