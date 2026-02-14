@@ -11,11 +11,11 @@ interface AppShellProps {
 
 export function AppShell({ children, title, subtitle }: AppShellProps) {
     return (
-        <div className="min-h-screen bg-[#0a0a0f]">
+        <div className="h-screen overflow-hidden bg-[#0a0a0f]">
             <Sidebar />
-            <div className="ml-[260px] transition-all duration-300">
+            <div className="ml-[260px] flex flex-col h-full transition-all duration-300">
                 <Topbar title={title} subtitle={subtitle} />
-                <main className="p-6">
+                <main className="flex-1 overflow-y-auto p-6">
                     {children}
                 </main>
             </div>

@@ -13,6 +13,7 @@ import { getDashboardData } from '@/app/actions/dashboard';
 import { IntelligenceProvider, useIntelligence } from '@/context/intelligence-context';
 import { CopilotPanel } from '@/components/dashboard/copilot-panel';
 import { StrategicInsights } from '@/components/dashboard/strategic-insights';
+import { InventoryForecast } from '@/components/dashboard/inventory-forecast';
 
 // ==========================================
 // 1. SYSTEM STATUS BAR (Top)
@@ -258,9 +259,9 @@ function DashboardContent() {
     const events = isDemoMode ? [...demoEvents, ...localEvents].slice(0, 20) : localEvents;
 
     return (
-        <div className="space-y-6 max-w-[1600px] mx-auto pb-10">
+        <div className="flex flex-col h-full space-y-6 max-w-[1600px] mx-auto pb-6 lg:pb-0">
             {/* 1. Header & Status */}
-            <div className="flex flex-col gap-4">
+            <div className="flex-none flex flex-col gap-4">
                 <div className="flex items-center justify-between">
                     <div>
                         <h1 className="text-2xl font-bold text-text-primary tracking-tight">Command Center</h1>
@@ -289,24 +290,28 @@ function DashboardContent() {
             </div>
 
             {/* 2. Main Grid Layout */}
-            <div className="grid grid-cols-12 gap-6 min-h-[600px]">
+            <div className="flex-1 min-h-0 grid grid-cols-12 gap-6 lg:h-[calc(100vh-14rem)]">
 
                 {/* LEFT COLUMN: TIMELINE (3 cols) */}
-                <div className="col-span-12 lg:col-span-3">
+                <div className="col-span-12 lg:col-span-3 h-full min-h-[400px] lg:min-h-0">
                     <OperationalTimeline events={events} />
                 </div>
 
                 {/* CENTER COLUMN: HEALTH & COPILOT (5 cols) */}
-                <div className="col-span-12 lg:col-span-5 flex flex-col gap-6">
+                <div className="col-span-12 lg:col-span-5 flex flex-col gap-6 h-full min-h-[500px] lg:min-h-0">
                     {/* Hero Health Score */}
-                    <BusinessHealthHero />
+                    <div className="flex-none">
+                        <BusinessHealthHero />
+                    </div>
 
-                    {/* Copilot - Now in Center for prominence */}
-                    <CopilotPanel />
+                    {/* Copilot - Flex grow to fill remaining space */}
+                    <div className="flex-1 min-h-0">
+                        <CopilotPanel />
+                    </div>
                 </div>
 
                 {/* RIGHT COLUMN: PREDICTIVE & STATS (4 cols) */}
-                <div className="col-span-12 lg:col-span-4 flex flex-col gap-6">
+                <div className="col-span-12 lg:col-span-4 flex flex-col gap-6 h-full min-h-[500px] lg:min-h-0">
                     
                     {/* Simulation Action */}
                      <motion.button
@@ -315,7 +320,7 @@ function DashboardContent() {
                         onClick={runSimulation}
                         disabled={isSimulating}
                         className={cn(
-                            "w-full p-1 rounded-2xl bg-gradient-to-r from-primary to-accent-violet p-[1px] group relative overflow-hidden",
+                            "w-full p-1 rounded-2xl bg-gradient-to-r from-primary to-accent-violet p-[1px] group relative overflow-hidden flex-none",
                             isSimulating && "opacity-80"
                         )}
                     >
@@ -345,10 +350,12 @@ function DashboardContent() {
                     </motion.button>
 
                     {/* Predictive Layer */}
-                    <StrategicInsights />
+                     <div className="flex-none">
+                        <StrategicInsights />
+                    </div>
 
                     {/* Quick Stats Grid */}
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-4 flex-none">
                         <div className="glass rounded-2xl p-4 flex flex-col justify-between hover:bg-white/[0.04] transition-colors">
                             <div className="flex justify-between items-start">
                                 <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
@@ -373,6 +380,11 @@ function DashboardContent() {
                                 <p className="text-xs text-text-muted">Today's Bookings</p>
                             </div>
                         </div>
+                    </div>
+
+                    {/* Standout Component: Inventory Forecast */}
+                    <div className="flex-1 min-h-[250px]">
+                        <InventoryForecast />
                     </div>
                 </div>
             </div>
