@@ -138,8 +138,9 @@ export default function InventoryPage() {
                                     </span>
                                 </div>
                             </motion.div>
-                        ))}
-                        {items.length === 0 && (
+                        );
+                    })}
+                    {items.length === 0 && (
                             <div className="col-span-full glass rounded-xl p-12 text-center text-text-muted italic text-sm">
                                 No inventory items found. Add items to start tracking.
                             </div>

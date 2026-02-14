@@ -7,7 +7,7 @@ export interface Contact {
     name: string;
     email: string;
     phone: string;
-    source: 'website' | 'referral' | 'walk-in' | 'social';
+    source: string;
     createdAt: string;
     avatar?: string;
 }
@@ -19,7 +19,7 @@ export interface Booking {
     service: string;
     staffName: string;
     scheduledAt: string;
-    status: 'confirmed' | 'pending' | 'completed' | 'no-show' | 'cancelled';
+    status: string;
     duration: number;
     price: number;
 }
@@ -27,9 +27,9 @@ export interface Booking {
 export interface Message {
     id: string;
     conversationId: string;
-    direction: 'inbound' | 'outbound';
+    direction: string;
     content: string;
-    channel: 'email' | 'sms';
+    channel: string;
     sentAt: string;
     isAutomated?: boolean;
 }
@@ -39,7 +39,7 @@ export interface Conversation {
     contactId: string;
     contactName: string;
     contactEmail: string;
-    channel: 'email' | 'sms';
+    channel: string;
     lastMessage: string;
     lastMessageAt: string;
     unread: boolean;
@@ -50,7 +50,7 @@ export interface FormSubmission {
     id: string;
     templateName: string;
     contactName: string;
-    status: 'completed' | 'pending' | 'overdue';
+    status: string;
     submittedAt: string | null;
     dueAt: string;
 }
@@ -67,10 +67,10 @@ export interface InventoryItem {
 
 export interface Alert {
     id: string;
-    type: 'inventory' | 'booking' | 'form' | 'communication' | 'system';
-    severity: 'critical' | 'warning' | 'info';
+    type: string;
+    severity: string;
     title: string;
-    description: string;
+    description: string | null;
     isRead: boolean;
     createdAt: string;
     actionLabel?: string;
@@ -78,10 +78,10 @@ export interface Alert {
 
 export interface ActivityEvent {
     id: string;
-    eventType: 'booking_confirmed' | 'booking_completed' | 'reminder_sent' | 'form_completed' | 'form_overdue' | 'staff_replied' | 'inventory_updated' | 'inventory_alert' | 'lead_captured' | 'message_received' | 'automation_triggered';
+    eventType: string;
     description: string;
-    entityType: string;
-    entityId: string;
+    entityType: string | null;
+    entityId: string | null;
     createdAt: string;
     icon?: string;
 }
@@ -92,7 +92,7 @@ export interface StaffMember {
     email: string;
     role: string;
     avatar?: string;
-    status: 'active' | 'away' | 'offline';
+    status: string;
     todayBookings: number;
     completedToday: number;
 }

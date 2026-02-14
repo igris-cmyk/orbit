@@ -23,20 +23,29 @@ function useClickOutside(ref: React.RefObject<HTMLElement | null>, handler: () =
 }
 
 export function Topbar({ title, subtitle }: TopbarProps) {
-    const unreadAlerts = alerts.filter(a => !a.isRead);
     const [showAlerts, setShowAlerts] = useState(false);
     const [showNewMenu, setShowNewMenu] = useState(false);
     const [showProfile, setShowProfile] = useState(false);
     const [session, setSession] = useState<any>(null);
+    const [dbAlerts, setDbAlerts] = useState<any[]>([]);
 
     useEffect(() => {
-        async function loadSession() {
+        async function loadData() {
             const { getSession } = await import('@/app/actions/auth');
-            const data = await getSession();
-            setSession(data);
+            const { getAlerts } = await import('@/app/actions/alerts');
+            
+            const [sessionData, alertsData] = await Promise.all([
+                getSession(),
+                getAlerts()
+            ]);
+            
+            setSession(sessionData);
+            setDbAlerts(alertsData);
         }
-        loadSession();
+        loadData();
     }, []);
+
+    const unreadAlerts = dbAlerts.filter(a => !a.isRead);
 
     const alertsRef = useRef<HTMLDivElement>(null);
     const newRef = useRef<HTMLDivElement>(null);

@@ -82,6 +82,18 @@ export async function POST(request: Request) {
                 });
             }
 
+            // 6. Create initial Welcome Alert
+            await tx.alert.create({
+                data: {
+                    workspaceId: workspace.id,
+                    type: 'system',
+                    severity: 'info',
+                    title: 'Welcome to Orbit! 🚀',
+                    description: 'We\'re excited to have you here. Explore your dashboard and start managing your business with ease.',
+                    isRead: false
+                }
+            });
+
             // Update session with real user/workspace IDs
             const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
             const newSession = await encrypt({ 
@@ -94,6 +106,10 @@ export async function POST(request: Request) {
             });
             const { cookies } = await import('next/headers');
             (await cookies()).set('session', newSession, { expires, httpOnly: true });
+
+            // Post-transactional: Send Welcome Email
+            const { sendWelcomeEmail } = await import('@/lib/email');
+            sendWelcomeEmail(user.email, user.name, workspace.name).catch(console.error);
 
             return { workspaceId: workspace.id, userId: user.id };
         });

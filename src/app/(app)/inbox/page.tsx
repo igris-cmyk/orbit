@@ -329,7 +329,7 @@ export default function InboxPage() {
         if (!selectedConv) return;
         async function loadMsgs() {
             const msgs = await getMessages(selectedConv!.id);
-            setMessages(msgs);
+            setMessages(msgs as any);
         }
         loadMsgs();
 

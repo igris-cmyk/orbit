@@ -4,7 +4,7 @@ import { decrypt } from '@/app/actions/auth';
 const protectedRoutes = ['/dashboard', '/settings', '/bookings', '/inbox', '/staff', '/inventory', '/forms', '/alerts'];
 const authRoutes = ['/login', '/signup'];
 
-export default async function middleware(req: NextRequest) {
+export default async function proxy(req: NextRequest) {
     const path = req.nextUrl.pathname;
     const isProtectedRoute = protectedRoutes.some(route => path.startsWith(route));
     const isAuthRoute = authRoutes.some(route => path.startsWith(route));
