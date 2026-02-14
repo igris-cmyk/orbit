@@ -236,3 +236,86 @@ export const dashboardStats: DashboardStats = {
     revenueToday: 700,
     bookingsThisWeek: [6, 8, 5, 4, 7, 3, 4],
 };
+
+// ---- CO-PILOT SUGGESTIONS ----
+export type RiskLevel = 'High' | 'Medium' | 'Low';
+
+export interface Suggestion {
+    id: string;
+    title: string;
+    description: string; // "Why It Matters"
+    action: string;
+    risk: RiskLevel;
+    type: 'form' | 'inventory' | 'communication' | 'booking';
+    impact: string; // "Increase Health Score by 3"
+}
+
+// ---- DEMO SCENARIOS (SEEDED DATA) ----
+export const demoSuggestions: Suggestion[] = [
+    {
+        id: 's1',
+        title: '3 Intake Forms Overdue',
+        description: 'Delays in intake forms cause service bottlenecks.',
+        action: 'Send automated reminders',
+        risk: 'High',
+        type: 'form',
+        impact: 'Health Score +5'
+    },
+    {
+        id: 's2',
+        title: 'Gloves will run out in 3 days',
+        description: 'Inventory critical for upcoming 12 bookings.',
+        action: 'Notify Vendor A',
+        risk: 'High',
+        type: 'inventory',
+        impact: 'Health Score +4'
+    },
+    {
+        id: 's3',
+        title: '2 Conversations waiting 12+ hours',
+        description: 'Response time is exceeding SLA of 4 hours.',
+        action: 'Send follow-up',
+        risk: 'Medium',
+        type: 'communication',
+        impact: 'Health Score +3'
+    },
+    {
+        id: 's4',
+        title: 'One booking unassigned',
+        description: 'Booking #B-109 for Friday requires a specialist.',
+        action: 'Assign available staff',
+        risk: 'Low',
+        type: 'booking',
+        impact: 'Health Score +2'
+    },
+    {
+        id: 's5',
+        title: 'Preventative Maintenance Due',
+        description: 'HVAC Unit #4 at 123 Main St requires quarterly check.',
+        action: 'Schedule Maintenance',
+        risk: 'Medium',
+        type: 'booking',
+        impact: 'Health Score +3'
+    },
+    {
+        id: 's6',
+        title: 'Potential Lead Stalled',
+        description: 'Lead "TechCorp" active on site for 20m without action.',
+        action: 'Trigger Chat Prompt',
+        risk: 'Medium',
+        type: 'communication',
+        impact: 'Health Score +2'
+    }
+];
+
+export const demoStats: DashboardStats = {
+    healthScore: 78,
+    todayBookings: 18, // Increased
+    pendingForms: 5,
+    unreadMessages: 4,
+    inventoryAlerts: 2,
+    responseTime: '45 min',
+    noShowRate: 12,
+    revenueToday: 4250, // Increased
+    bookingsThisWeek: [12, 15, 18, 14, 22, 19, 18], // Richer data
+};

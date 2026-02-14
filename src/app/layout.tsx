@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
+import { DemoProvider } from '@/context/demo-context';
 
 export const metadata: Metadata = {
     title: 'Orbit — Unified Operations Platform',
@@ -21,7 +22,9 @@ export default function RootLayout({
             </head>
             <body className="min-h-screen bg-background text-foreground antialiased" suppressHydrationWarning>
                 <ThemeProvider>
-                    {children}
+                    <DemoProvider>
+                        {children}
+                    </DemoProvider>
                 </ThemeProvider>
             </body>
         </html>
