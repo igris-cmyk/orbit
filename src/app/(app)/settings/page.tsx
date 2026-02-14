@@ -150,6 +150,40 @@ function SettingsSelect({ label, options, defaultValue, onChange }: { label: str
     );
 }
 
+// ---- Settings Toggle ----
+function SettingsToggle({ label, description, defaultOn, onChange }: { label: string; description: string; defaultOn: boolean; onChange?: (val: boolean) => void }) {
+    const [isOn, setIsOn] = useState(defaultOn);
+
+    const handleToggle = () => {
+        const newState = !isOn;
+        setIsOn(newState);
+        if (onChange) onChange(newState);
+    };
+
+    return (
+        <div className="flex items-center justify-between py-3">
+            <div className="flex-1 pr-4">
+                <p className="text-sm font-medium text-text-primary">{label}</p>
+                <p className="text-[11px] text-text-muted mt-0.5">{description}</p>
+            </div>
+            <button
+                onClick={handleToggle}
+                className={cn(
+                    'relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 ring-offset-background',
+                    isOn ? 'bg-primary' : 'bg-white/[0.1]'
+                )}
+            >
+                <span
+                    className={cn(
+                        'inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200 ease-in-out',
+                        isOn ? 'translate-x-6' : 'translate-x-1'
+                    )}
+                />
+            </button>
+        </div>
+    );
+}
+
 
 // ---- Section Content ----
 function SectionContent({ id }: { id: SectionId }) {
