@@ -294,17 +294,17 @@ function DashboardContent() {
             </div>
 
             {/* 2. Main Grid Layout */}
-            <div className="flex-1 min-h-0 grid grid-cols-12 gap-6 lg:h-[calc(100vh-14rem)]">
+            <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:h-[calc(100vh-14rem)]">
 
                 {/* LEFT COLUMN: TIMELINE (3 cols) */}
-                <div className="col-span-12 lg:col-span-3 h-full min-h-[400px] lg:min-h-0">
+                <div className="lg:col-span-3 h-full min-h-[400px] lg:min-h-0">
                     <OperationalTimeline events={events} />
                 </div>
 
                 {/* CENTER COLUMN: HEALTH & COPILOT (5 cols) */}
-                <div className="col-span-12 lg:col-span-5 flex flex-col gap-6 h-full min-h-[500px] lg:min-h-0">
+                <div className="lg:col-span-5 flex flex-col gap-6 h-full min-h-[500px] lg:min-h-0">
                     {/* Hero Impact Visualizer */}
-                    <div className="flex-none">
+                    <div className="flex-none w-full">
                         <ImpactVisualizer />
                     </div>
 
@@ -315,7 +315,7 @@ function DashboardContent() {
                 </div>
 
                 {/* RIGHT COLUMN: PREDICTIVE & STATS (4 cols) */}
-                <div className="col-span-12 lg:col-span-4 flex flex-col gap-6 h-full min-h-[500px] lg:min-h-0">
+                <div className="lg:col-span-4 flex flex-col gap-6 h-full min-h-[500px] lg:min-h-0">
                     
                     {/* Simulation Action */}
                      <motion.button

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Search, Bell, Plus, Calendar, Users, FileText, Settings, LogOut, XCircle, AlertTriangle, Activity } from 'lucide-react';
+import { Search, Bell, Plus, Calendar, Users, FileText, Settings, LogOut, XCircle, AlertTriangle, Activity, Menu } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { alerts } from '@/lib/mock-data';
 import Link from 'next/link';
@@ -9,6 +9,7 @@ import Link from 'next/link';
 interface TopbarProps {
     title?: string;
     subtitle?: string;
+    onMenuClick?: () => void;
 }
 
 function useClickOutside(ref: React.RefObject<HTMLElement | null>, handler: () => void) {
@@ -22,7 +23,7 @@ function useClickOutside(ref: React.RefObject<HTMLElement | null>, handler: () =
     }, [ref, handler]);
 }
 
-export function Topbar({ title, subtitle }: TopbarProps) {
+export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
     const [showAlerts, setShowAlerts] = useState(false);
     const [showNewMenu, setShowNewMenu] = useState(false);
     const [showProfile, setShowProfile] = useState(false);
@@ -60,17 +61,24 @@ export function Topbar({ title, subtitle }: TopbarProps) {
         warning: { icon: AlertTriangle, color: 'text-warning', bg: 'bg-warning/10' },
         info: { icon: Activity, color: 'text-primary-light', bg: 'bg-primary/10' },
     };
-
     return (
         <header className="h-16 border-b border-white/[0.06] flex items-center justify-between px-6 glass relative z-50">
             {/* Left - Page title */}
-            <div>
-                {title && (
+            <div className="flex items-center gap-4">
+                <button 
+                    className="md:hidden p-2 -ml-2 text-text-secondary hover:text-text-primary hover:bg-white/[0.04] rounded-lg transition-colors"
+                    onClick={onMenuClick}
+                >
+                    <Menu className="w-5 h-5" />
+                </button>
+                <div>
+                    {title && (
                     <h1 className="text-lg font-semibold text-text-primary">{title}</h1>
                 )}
                 {subtitle && (
                     <p className="text-xs text-text-muted mt-0.5">{subtitle}</p>
                 )}
+                </div>
             </div>
 
             {/* Right - Actions */}

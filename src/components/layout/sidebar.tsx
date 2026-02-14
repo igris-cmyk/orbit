@@ -7,7 +7,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { navItems, bottomNavItems, ChevronLeft, ChevronRight, LogOut } from '@/lib/navigation';
 
-export function Sidebar() {
+interface SidebarProps {
+    className?: string;
+    onClose?: () => void;
+}
+
+export function Sidebar({ className, onClose }: SidebarProps) {
     const [collapsed, setCollapsed] = useState(false);
     const pathname = usePathname();
 
@@ -15,7 +20,10 @@ export function Sidebar() {
         <motion.aside
             animate={{ width: collapsed ? 72 : 260 }}
             transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-            className="fixed left-0 top-0 bottom-0 z-40 flex flex-col glass border-r border-white/[0.06]"
+            className={cn(
+                "fixed left-0 top-0 bottom-0 z-40 flex flex-col glass border-r border-white/[0.06] transition-transform duration-300 md:translate-x-0",
+                className
+            )}
         >
             {/* Logo */}
             <div className="flex items-center h-16 px-5 border-b border-white/[0.06]">
@@ -48,6 +56,7 @@ export function Sidebar() {
                         <Link
                             key={item.href}
                             href={item.href}
+                            onClick={onClose}
                             className={cn(
                                 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group relative',
                                 isActive
@@ -89,6 +98,7 @@ export function Sidebar() {
                         <Link
                             key={item.href}
                             href={item.href}
+                            onClick={onClose}
                             className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-text-secondary hover:text-text-primary hover:bg-white/[0.04] transition-all duration-200"
                         >
                             <Icon className="w-[18px] h-[18px] flex-shrink-0" />
