@@ -1,27 +1,59 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { FileText, CheckCircle2, Clock, AlertTriangle, Send, Eye } from 'lucide-react';
+import { FileText, CheckCircle2, Clock, AlertTriangle, Send, Eye, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AppShell } from '@/components/layout';
-import { formSubmissions } from '@/lib/mock-data';
+import { getFormTemplates } from '@/app/actions/forms';
+
+interface FormItem {
+    id: string;
+    name: string;
+    type: string;
+    submissions: number;
+    lastUsed: string;
+    status: 'active' | 'pending' | 'overdue';
+}
 
 const statusConfig = {
-    completed: { label: 'Completed', color: 'text-success', bg: 'bg-success/10', icon: CheckCircle2 },
+    active: { label: 'Active', color: 'text-success', bg: 'bg-success/10', icon: CheckCircle2 },
     pending: { label: 'Pending', color: 'text-warning', bg: 'bg-warning/10', icon: Clock },
     overdue: { label: 'Overdue', color: 'text-error', bg: 'bg-error/10', icon: AlertTriangle },
 };
 
 export default function FormsPage() {
+    const [forms, setForms] = useState<FormItem[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        async function load() {
+            const data = await getFormTemplates();
+            setForms(data as any);
+            setIsLoading(false);
+        }
+        load();
+    }, []);
+
+    if (isLoading) {
+        return (
+            <AppShell title="Forms" subtitle="Loading...">
+                <div className="flex items-center justify-center h-64">
+                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                </div>
+            </AppShell>
+        );
+    }
+
     return (
-        <AppShell title="Forms" subtitle={`${formSubmissions.length} submissions`}>
+        <AppShell title="Forms" subtitle={`${forms.length} templates`}>
             <div className="space-y-6">
                 {/* Stats */}
                 <div className="grid grid-cols-3 gap-4">
                     {[
-                        { label: 'Completed', value: formSubmissions.filter(f => f.status === 'completed').length, color: 'text-success' },
-                        { label: 'Pending', value: formSubmissions.filter(f => f.status === 'pending').length, color: 'text-warning' },
-                        { label: 'Overdue', value: formSubmissions.filter(f => f.status === 'overdue').length, color: 'text-error' },
+                        { label: 'Active', value: forms.length, color: 'text-success' },
+                        { label: 'Submissions', value: forms.reduce((s, f) => s + f.submissions, 0), color: 'text-warning' },
+                        { label: 'Templates', value: forms.length, color: 'text-primary' },
                     ].map((stat, i) => (
                         <motion.div key={stat.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="glass rounded-2xl p-5">
                             <p className={cn('text-2xl font-bold font-mono', stat.color)}>{stat.value}</p>
@@ -30,15 +62,15 @@ export default function FormsPage() {
                     ))}
                 </div>
 
-                {/* Form Submissions Table */}
+                {/* Forms Table */}
                 <div className="glass rounded-2xl overflow-hidden">
                     <div className="px-5 py-4 border-b border-white/[0.06] flex items-center justify-between">
-                        <h2 className="text-sm font-semibold text-text-primary">All Submissions</h2>
-                        <button className="text-xs font-medium text-primary-light hover:text-primary transition-colors">+ New Form Template</button>
+                        <h2 className="text-sm font-semibold text-text-primary">All Templates</h2>
+                        <button className="text-xs font-medium text-primary-light hover:text-primary transition-colors">+ New Template</button>
                     </div>
                     <div className="divide-y divide-white/[0.04]">
-                        {formSubmissions.map((form, i) => {
-                            const config = statusConfig[form.status];
+                        {forms.map((form, i) => {
+                            const config = statusConfig[form.status] || statusConfig.active;
                             const StatusIcon = config.icon;
                             return (
                                 <motion.div
@@ -52,31 +84,29 @@ export default function FormsPage() {
                                         <FileText className="w-5 h-5 text-text-muted" />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-sm font-medium text-text-primary">{form.templateName}</p>
-                                        <p className="text-xs text-text-muted mt-0.5">{form.contactName}</p>
+                                        <p className="text-sm font-medium text-text-primary">{form.name}</p>
+                                        <p className="text-xs text-text-muted mt-0.5">{form.type} · {form.submissions} submissions</p>
                                     </div>
                                     <span className={cn('text-[10px] font-medium px-2.5 py-1 rounded-full flex items-center gap-1', config.bg, config.color)}>
                                         <StatusIcon className="w-3 h-3" />
                                         {config.label}
                                     </span>
                                     <div className="text-right text-xs text-text-muted min-w-[100px]">
-                                        {form.submittedAt
-                                            ? new Date(form.submittedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
-                                            : `Due ${new Date(form.dueAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
+                                        Last used: {new Date(form.lastUsed).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                                     </div>
                                     <div className="flex gap-1">
-                                        {form.status === 'overdue' && (
-                                            <button className="p-2 rounded-lg hover:bg-white/[0.06] transition-colors" title="Send reminder">
-                                                <Send className="w-3.5 h-3.5 text-text-muted" />
-                                            </button>
-                                        )}
-                                        <button className="p-2 rounded-lg hover:bg-white/[0.06] transition-colors" title="View">
+                                        <button className="p-2 rounded-lg hover:bg-white/[0.06] transition-colors" title="View Submissions">
                                             <Eye className="w-3.5 h-3.5 text-text-muted" />
                                         </button>
                                     </div>
                                 </motion.div>
                             );
                         })}
+                        {forms.length === 0 && (
+                            <div className="p-12 text-center text-text-muted italic text-sm">
+                                No form templates found.
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>

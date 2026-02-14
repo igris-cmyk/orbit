@@ -1,11 +1,33 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Mail, MessageCircle, Zap, Send, Sparkles, ChevronRight, Calendar, ClipboardList, AlertCircle, Target } from 'lucide-react';
+import { Search, Mail, MessageCircle, Zap, Send, Sparkles, ChevronRight, Calendar, ClipboardList, AlertCircle, Target, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AppShell } from '@/components/layout';
-import { conversations, type Conversation, type Message } from '@/lib/mock-data';
+import { getConversations, getMessages, sendMessage } from '@/app/actions/inbox';
+
+// ---- Types ----
+interface Message {
+    id: string;
+    conversationId: string;
+    direction: 'inbound' | 'outbound';
+    content: string;
+    channel: 'email' | 'sms' | string | null;
+    sentAt: string;
+    isAutomated?: boolean;
+}
+
+interface Conversation {
+    id: string;
+    contactId: string;
+    contactName: string;
+    contactEmail: string | null;
+    channel: string;
+    lastMessage: string;
+    lastMessageAt: string;
+    unread: boolean;
+}
 
 // ---- AI Summarizer Logic ----
 interface ConversationSummary {
@@ -17,11 +39,22 @@ interface ConversationSummary {
     urgency: 'low' | 'medium' | 'high';
 }
 
-function analyzeConversation(conv: Conversation): ConversationSummary {
-    const allText = conv.messages.map(m => m.content.toLowerCase()).join(' ');
-    const inboundMessages = conv.messages.filter(m => m.direction === 'inbound');
-    const outboundMessages = conv.messages.filter(m => m.direction === 'outbound');
-    const lastMessage = conv.messages[conv.messages.length - 1];
+function analyzeConversation(messages: Message[]): ConversationSummary {
+    if (messages.length === 0) {
+        return {
+            clientNeed: 'Unknown',
+            status: 'Empty',
+            actionItems: ['Wait for incoming message'],
+            suggestedNextSteps: ['Initiate contact'],
+            sentiment: 'neutral',
+            urgency: 'low'
+        };
+    }
+
+    const allText = messages.map(m => m.content.toLowerCase()).join(' ');
+    const inboundMessages = messages.filter(m => m.direction === 'inbound');
+    const outboundMessages = messages.filter(m => m.direction === 'outbound');
+    const lastMessage = messages[messages.length - 1];
     const hasAutomatedReplies = outboundMessages.some(m => m.isAutomated);
 
     // Detect service need
@@ -36,13 +69,12 @@ function analyzeConversation(conv: Conversation): ConversationSummary {
     let status = 'Open';
     if (allText.includes('confirmed') || allText.includes('booking is confirmed')) status = 'Booking confirmed';
     else if (allText.includes('submitted') || allText.includes('form submitted') || allText.includes('intake form')) status = 'Form received — awaiting service';
-    else if (lastMessage.direction === 'inbound' && conv.unread) status = 'Awaiting your reply';
+    else if (lastMessage.direction === 'inbound') status = 'Awaiting your reply';
     else if (lastMessage.direction === 'outbound' && hasAutomatedReplies) status = 'Automated reply sent — monitor for response';
 
     // Build action items
     const actionItems: string[] = [];
-    if (conv.unread) actionItems.push('Read and respond to unread message');
-    if (lastMessage.direction === 'inbound' && !conv.unread) actionItems.push('Follow up with client');
+    if (lastMessage.direction === 'inbound') actionItems.push('Read and respond to unread message');
     if (allText.includes('reminder') || allText.includes('2 hours before')) actionItems.push('Verify reminder is scheduled');
     if (allText.includes('form') || allText.includes('intake')) actionItems.push('Check form submission status');
     if (allText.includes('question') || allText.includes('?')) actionItems.push('Address client question');
@@ -74,7 +106,7 @@ function analyzeConversation(conv: Conversation): ConversationSummary {
 
     // Urgency
     let urgency: 'low' | 'medium' | 'high' = 'low';
-    if (conv.unread && lastMessage.direction === 'inbound') urgency = 'medium';
+    if (lastMessage.direction === 'inbound') urgency = 'medium';
     if (allText.includes('urgent') || allText.includes('asap') || allText.includes('emergency')) urgency = 'high';
     if (lastMessage.content.includes('?')) urgency = 'medium';
 
@@ -131,7 +163,7 @@ function MessageBubble({ message }: { message: Message }) {
                     ? 'bg-gradient-to-r from-primary/20 to-accent-violet/20 border border-primary/10'
                     : 'glass'
             )}>
-                <p className="text-sm text-text-primary leading-relaxed">{message.content}</p>
+                <p className="text-sm text-text-primary leading-relaxed whitespace-pre-wrap">{message.content}</p>
                 <div className="flex items-center gap-1.5 mt-1.5">
                     <span className="text-[10px] text-text-muted">
                         {new Date(message.sentAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
@@ -148,7 +180,7 @@ function MessageBubble({ message }: { message: Message }) {
 }
 
 // ---- AI Summary Panel ----
-function AISummaryPanel({ summary, contactName }: { summary: ConversationSummary; contactName: string }) {
+function AISummaryPanel({ summary, contactName, messageCount }: { summary: ConversationSummary; contactName: string; messageCount: { inbound: number, outbound: number } }) {
     const sentimentConfig = {
         positive: { label: 'Positive', color: 'text-success', bg: 'bg-success/10' },
         neutral: { label: 'Neutral', color: 'text-text-muted', bg: 'bg-white/[0.04]' },
@@ -251,13 +283,13 @@ function AISummaryPanel({ summary, contactName }: { summary: ConversationSummary
                     <div className="grid grid-cols-2 gap-3">
                         <div className="text-center p-2.5 rounded-xl bg-white/[0.02]">
                             <p className="text-lg font-bold text-text-primary font-mono">
-                                {conversations.find(c => c.contactName === contactName)?.messages.filter(m => m.direction === 'inbound').length || 0}
+                                {messageCount.inbound}
                             </p>
                             <p className="text-[10px] text-text-muted">Inbound</p>
                         </div>
                         <div className="text-center p-2.5 rounded-xl bg-white/[0.02]">
                             <p className="text-lg font-bold text-text-primary font-mono">
-                                {conversations.find(c => c.contactName === contactName)?.messages.filter(m => m.direction === 'outbound').length || 0}
+                                {messageCount.outbound}
                             </p>
                             <p className="text-[10px] text-text-muted">Outbound</p>
                         </div>
@@ -270,18 +302,90 @@ function AISummaryPanel({ summary, contactName }: { summary: ConversationSummary
 
 // ---- Main Page ----
 export default function InboxPage() {
-    const [selectedConv, setSelectedConv] = useState<Conversation>(conversations[0]);
+    const [convList, setConvList] = useState<Conversation[]>([]);
+    const [selectedConv, setSelectedConv] = useState<Conversation | null>(null);
+    const [messages, setMessages] = useState<Message[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [showSummary, setShowSummary] = useState(true);
+    const [newMessage, setNewMessage] = useState('');
+    const [isSending, setIsSending] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
 
-    const filtered = conversations.filter(c =>
+    // Initial Fetch
+    useEffect(() => {
+        async function load() {
+            const list = await getConversations();
+            setConvList(list);
+            if (list.length > 0) {
+                setSelectedConv(list[0]);
+            }
+            setIsLoading(false);
+        }
+        load();
+    }, []);
+
+    // Fetch Messages when conversation changes
+    useEffect(() => {
+        if (!selectedConv) return;
+        async function loadMsgs() {
+            const msgs = await getMessages(selectedConv!.id);
+            setMessages(msgs);
+        }
+        loadMsgs();
+
+        // Optional: Poll for new messages every 5 seconds
+        const interval = setInterval(loadMsgs, 5000);
+        return () => clearInterval(interval);
+    }, [selectedConv]);
+
+    const handleSendMessage = async () => {
+        if (!selectedConv || !newMessage.trim() || isSending) return;
+        setIsSending(true);
+        try {
+            const tempId = `temp-${Date.now()}`;
+            const msgContent = newMessage;
+            setNewMessage('');
+
+            // Optimistic update
+            const optimisticMsg: Message = {
+                id: tempId,
+                conversationId: selectedConv.id,
+                direction: 'outbound' as any,
+                content: msgContent,
+                channel: selectedConv.channel,
+                sentAt: new Date().toISOString()
+            };
+            setMessages(prev => [...prev, optimisticMsg]);
+
+            await sendMessage(selectedConv.id, msgContent);
+            
+            // Refresh list to update last message/timestamp
+            const updatedList = await getConversations();
+            setConvList(updatedList);
+        } catch (error) {
+            console.error('Send failed:', error);
+            alert('Failed to send message');
+        } finally {
+            setIsSending(false);
+        }
+    };
+
+    const filtered = convList.filter(c =>
         c.contactName.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
-    const summary = useMemo(() => analyzeConversation(selectedConv), [selectedConv]);
+    const summary = useMemo(() => analyzeConversation(messages), [messages]);
+    const messageCount = useMemo(() => ({
+        inbound: messages.filter(m => m.direction === 'inbound').length,
+        outbound: messages.filter(m => m.direction === 'outbound').length
+    }), [messages]);
+
+    if (isLoading) {
+        return <AppShell title="Inbox" subtitle="Loading..."><div className="flex items-center justify-center h-64"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div></AppShell>;
+    }
 
     return (
-        <AppShell title="Inbox" subtitle={`${conversations.length} conversations`}>
+        <AppShell title="Inbox" subtitle={`${convList.length} conversations`}>
             <div className="flex h-[calc(100vh-8rem)] rounded-2xl overflow-hidden glass border border-white/[0.06]">
                 {/* Conversation List */}
                 <div className="w-[340px] border-r border-white/[0.06] flex flex-col">
@@ -302,74 +406,100 @@ export default function InboxPage() {
                             <ConversationItem
                                 key={conv.id}
                                 conv={conv}
-                                isSelected={selectedConv.id === conv.id}
+                                isSelected={selectedConv?.id === conv.id}
                                 onClick={() => setSelectedConv(conv)}
                             />
                         ))}
+                        {filtered.length === 0 && (
+                            <div className="p-8 text-center text-text-muted text-xs">
+                                No conversations found
+                            </div>
+                        )}
                     </div>
                 </div>
 
                 {/* Message Thread */}
-                <div className="flex-1 flex flex-col">
-                    {/* Header */}
-                    <div className="px-6 py-4 border-b border-white/[0.06] flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/20 to-accent-violet/20 border border-white/[0.08] flex items-center justify-center">
-                                <span className="text-sm font-semibold text-primary-light">
-                                    {selectedConv.contactName.split(' ').map(n => n[0]).join('')}
-                                </span>
+                {selectedConv ? (
+                    <div className="flex-1 flex flex-col">
+                        {/* Header */}
+                        <div className="px-6 py-4 border-b border-white/[0.06] flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/20 to-accent-violet/20 border border-white/[0.08] flex items-center justify-center">
+                                    <span className="text-sm font-semibold text-primary-light">
+                                        {selectedConv.contactName.split(' ').map(n => n[0]).join('')}
+                                    </span>
+                                </div>
+                                <div>
+                                    <p className="text-sm font-semibold text-text-primary">{selectedConv.contactName}</p>
+                                    <p className="text-xs text-text-muted">{selectedConv.contactEmail} · {selectedConv.channel.toUpperCase()}</p>
+                                </div>
                             </div>
-                            <div>
-                                <p className="text-sm font-semibold text-text-primary">{selectedConv.contactName}</p>
-                                <p className="text-xs text-text-muted">{selectedConv.contactEmail} · {selectedConv.channel.toUpperCase()}</p>
-                            </div>
-                        </div>
-                        <button
-                            onClick={() => setShowSummary(!showSummary)}
-                            className={cn(
-                                'flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium transition-all border',
-                                showSummary
-                                    ? 'bg-primary/10 border-primary/30 text-primary-light'
-                                    : 'border-white/[0.06] text-text-muted hover:text-text-primary hover:bg-white/[0.04]'
-                            )}
-                        >
-                            <Sparkles className="w-3.5 h-3.5" />
-                            AI Summary
-                        </button>
-                    </div>
-
-                    {/* Messages */}
-                    <div className="flex-1 overflow-y-auto p-6 space-y-4">
-                        {selectedConv.messages.map((message) => (
-                            <motion.div
-                                key={message.id}
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
+                            <button
+                                onClick={() => setShowSummary(!showSummary)}
+                                className={cn(
+                                    'flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium transition-all border',
+                                    showSummary
+                                        ? 'bg-primary/10 border-primary/30 text-primary-light'
+                                        : 'border-white/[0.06] text-text-muted hover:text-text-primary hover:bg-white/[0.04]'
+                                )}
                             >
-                                <MessageBubble message={message} />
-                            </motion.div>
-                        ))}
-                    </div>
-
-                    {/* Compose */}
-                    <div className="p-4 border-t border-white/[0.06]">
-                        <div className="flex items-center gap-3">
-                            <input
-                                type="text"
-                                placeholder="Type a message..."
-                                className="flex-1 bg-white/[0.03] rounded-xl px-4 py-3 text-sm text-text-primary placeholder:text-text-muted border border-white/[0.06] focus:border-primary/30 focus:outline-none transition-colors"
-                            />
-                            <button className="p-3 rounded-xl bg-gradient-to-r from-primary to-accent-violet text-white hover:opacity-90 transition-all shadow-glow">
-                                <Send className="w-4 h-4" />
+                                <Sparkles className="w-3.5 h-3.5" />
+                                AI Summary
                             </button>
                         </div>
+
+                        {/* Messages */}
+                        <div className="flex-1 overflow-y-auto p-6 space-y-4 flex flex-col">
+                            {messages.map((message) => (
+                                <motion.div
+                                    key={message.id}
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                >
+                                    <MessageBubble message={message} />
+                                </motion.div>
+                            ))}
+                            <div className="h-2" />
+                        </div>
+
+                        {/* Compose */}
+                        <div className="p-4 border-t border-white/[0.06]">
+                            <form 
+                                onSubmit={(e) => { e.preventDefault(); handleSendMessage(); }}
+                                className="flex items-center gap-3"
+                            >
+                                <input
+                                    type="text"
+                                    placeholder="Type a message..."
+                                    value={newMessage}
+                                    onChange={(e) => setNewMessage(e.target.value)}
+                                    disabled={isSending}
+                                    className="flex-1 bg-white/[0.03] rounded-xl px-4 py-3 text-sm text-text-primary placeholder:text-text-muted border border-white/[0.06] focus:border-primary/30 focus:outline-none transition-colors"
+                                />
+                                <button 
+                                    type="submit"
+                                    disabled={isSending || !newMessage.trim()}
+                                    className="p-3 rounded-xl bg-gradient-to-r from-primary to-accent-violet text-white hover:opacity-90 transition-all shadow-glow disabled:opacity-50"
+                                >
+                                    {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                                </button>
+                            </form>
+                        </div>
                     </div>
-                </div>
+                ) : (
+                    <div className="flex-1 flex flex-col items-center justify-center text-text-muted text-sm italic">
+                        Select a conversation to start messaging
+                    </div>
+                )}
 
                 {/* AI Summary Panel */}
                 <AnimatePresence>
-                    {showSummary && (
-                        <AISummaryPanel summary={summary} contactName={selectedConv.contactName} />
+                    {showSummary && selectedConv && (
+                        <AISummaryPanel 
+                            summary={summary} 
+                            contactName={selectedConv.contactName} 
+                            messageCount={messageCount}
+                        />
                     )}
                 </AnimatePresence>
             </div>

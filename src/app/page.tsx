@@ -137,11 +137,11 @@ export default function LandingPage() {
                         <a href="#pricing" className="text-sm text-text-secondary hover:text-text-primary transition-colors">Pricing</a>
                     </div>
                     <div className="flex items-center gap-3">
-                        <Link href="/dashboard" className="text-sm text-text-secondary hover:text-text-primary transition-colors px-4 py-2">
+                        <Link href="/login" className="text-sm text-text-secondary hover:text-text-primary transition-colors px-4 py-2">
                             Log in
                         </Link>
                         <Link
-                            href="/onboarding"
+                            href="/signup"
                             className="text-sm font-medium px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-accent-violet text-white hover:opacity-90 transition-all shadow-glow"
                         >
                             Get Started
@@ -186,7 +186,7 @@ export default function LandingPage() {
                         className="flex items-center justify-center gap-4"
                     >
                         <Link
-                            href="/onboarding"
+                            href="/signup"
                             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-primary to-accent-violet text-white font-medium hover:opacity-90 transition-all shadow-glow text-sm"
                         >
                             Start for free
@@ -428,7 +428,7 @@ export default function LandingPage() {
                                 Join service businesses that replaced 5+ tools with one calm platform.
                             </p>
                             <Link
-                                href="/onboarding"
+                                href="/signup"
                                 className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-gradient-to-r from-primary to-accent-violet text-white font-medium hover:opacity-90 transition-all shadow-glow-lg text-base"
                             >
                                 Get started — it&apos;s free

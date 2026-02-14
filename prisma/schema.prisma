@@ -32,6 +32,7 @@ model User {
   workspaceId  String        @map("workspace_id")
   name         String        @db.VarChar(255)
   email        String        @unique @db.VarChar(255)
+  passwordHash String?       @map("password_hash")
   role         String        @default("owner") @db.VarChar(50)
   avatarUrl    String?       @map("avatar_url") @db.VarChar(500)
   createdAt    DateTime      @default(now()) @map("created_at")

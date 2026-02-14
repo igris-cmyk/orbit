@@ -32,19 +32,21 @@ export async function POST(request: Request) {
             });
 
             // 2. Create User (Owner)
-            // Note: In a real app, we'd handle auth provider ID here (e.g. Clerk/Supabase Auth ID)
-            // For hackathon/demo, we just create a record.
+            // Get user info from session if available (set during signup)
+            const { getSession, encrypt } = await import('@/app/actions/auth');
+            const session = await getSession();
+            
             const user = await tx.user.create({
                 data: {
-                    name: 'Owner', // Default name, can be updated later
-                    email: email,
+                    name: session?.name || 'Owner', 
+                    email: session?.email || email,
+                    passwordHash: session?.hashedPassword || null,
                     role: 'owner',
                     workspaceId: workspace.id
                 }
             });
 
             // 3. Create Default Services
-            // If services provided in body, use them. Otherwise default.
             const servicesToCreate = services && services.length > 0 ? services : [
                 { name: 'General Consultation', durationMin: 30, price: 0 }
             ];
@@ -79,6 +81,19 @@ export async function POST(request: Request) {
                     }
                 });
             }
+
+            // Update session with real user/workspace IDs
+            const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+            const newSession = await encrypt({ 
+                userId: user.id, 
+                workspaceId: workspace.id, 
+                role: user.role, 
+                name: user.name, 
+                email: user.email,
+                expires 
+            });
+            const { cookies } = await import('next/headers');
+            (await cookies()).set('session', newSession, { expires, httpOnly: true });
 
             return { workspaceId: workspace.id, userId: user.id };
         });

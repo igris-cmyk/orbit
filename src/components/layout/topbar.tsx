@@ -27,6 +27,16 @@ export function Topbar({ title, subtitle }: TopbarProps) {
     const [showAlerts, setShowAlerts] = useState(false);
     const [showNewMenu, setShowNewMenu] = useState(false);
     const [showProfile, setShowProfile] = useState(false);
+    const [session, setSession] = useState<any>(null);
+
+    useEffect(() => {
+        async function loadSession() {
+            const { getSession } = await import('@/app/actions/auth');
+            const data = await getSession();
+            setSession(data);
+        }
+        loadSession();
+    }, []);
 
     const alertsRef = useRef<HTMLDivElement>(null);
     const newRef = useRef<HTMLDivElement>(null);
@@ -147,22 +157,28 @@ export function Topbar({ title, subtitle }: TopbarProps) {
                 <div className="relative" ref={profileRef}>
                     <button
                         onClick={() => { setShowProfile(!showProfile); setShowAlerts(false); setShowNewMenu(false); }}
-                        className="w-8 h-8 rounded-full bg-gradient-to-br from-primary/30 to-accent-violet/30 border border-white/[0.1] flex items-center justify-center hover:border-primary/30 transition-all"
+                        className="w-8 h-8 rounded-full bg-gradient-to-br from-primary/30 to-accent-violet/30 border border-white/[0.1] flex items-center justify-center hover:border-primary/30 transition-all font-bold text-text-primary"
                     >
-                        <span className="text-xs font-semibold text-text-primary">S</span>
+                        {session?.name ? session.name[0].toUpperCase() : 'S'}
                     </button>
                     {showProfile && (
                         <div className="absolute right-0 top-full mt-2 dropdown-menu">
                             <div className="px-3 py-2.5">
-                                <p className="text-sm font-semibold text-text-primary">Sahil</p>
-                                <p className="text-[11px] text-text-muted">sahil@orbit.app</p>
+                                <p className="text-sm font-semibold text-text-primary">{session?.name || 'Loading...'}</p>
+                                <p className="text-[11px] text-text-muted">{session?.email || '...'}</p>
                             </div>
                             <div className="dropdown-separator" />
                             <Link href="/settings" className="dropdown-item" onClick={() => setShowProfile(false)}>
                                 <Settings className="w-4 h-4 text-text-muted" />
                                 Settings
                             </Link>
-                            <button className="dropdown-item dropdown-item-danger">
+                            <button 
+                                onClick={async () => {
+                                    const { logout } = await import('@/app/actions/auth');
+                                    await logout();
+                                }}
+                                className="dropdown-item dropdown-item-danger w-full"
+                            >
                                 <LogOut className="w-4 h-4" />
                                 Log out
                             </button>

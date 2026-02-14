@@ -1,0 +1,39 @@
+
+> orbit@0.1.0 dev
+> tsx server/index.ts
+
+
+  🚀 Orbit server running at http://localhost:3000
+
+ GET /_next/webpack-hmr?id=VZagzYYRYRLSJDISXje7t 404 in 3.0s (compile: 2.6s, render: 387ms)
+○ Compiling /dashboard ...
+ GET /dashboard 200 in 4.5s (compile: 3.6s, render: 880ms)
+prisma:query BEGIN
+prisma:query DEALLOCATE ALL
+prisma:query SELECT "public"."workspaces"."id", "public"."workspaces"."name", "public"."workspaces"."industry", "public"."workspaces"."created_at" FROM "public"."workspaces" WHERE 1=1 LIMIT $1 OFFSET $2
+prisma:query COMMIT
+prisma:query BEGIN
+prisma:query DEALLOCATE ALL
+prisma:query SELECT COUNT(*) FROM (SELECT "public"."bookings"."id" FROM "public"."bookings" WHERE ("public"."bookings"."workspace_id" = $1 AND "public"."bookings"."scheduled_at" >= $2) OFFSET $3) AS "sub"
+prisma:query COMMIT
+prisma:query BEGIN
+prisma:query BEGIN
+prisma:query BEGIN
+prisma:query DEALLOCATE ALL
+prisma:query DEALLOCATE ALL
+prisma:query DEALLOCATE ALL
+prisma:query SELECT "public"."bookings"."id", "public"."bookings"."workspace_id", "public"."bookings"."contact_id", "public"."bookings"."service_id", "public"."bookings"."staff_id", "public"."bookings"."scheduled_at", "public"."bookings"."status", "public"."bookings"."created_at" FROM "public"."bookings" WHERE ("public"."bookings"."workspace_id" = $1 AND "public"."bookings"."scheduled_at" >= $2 AND "public"."bookings"."status" <> $3) OFFSET $4
+prisma:query SELECT COUNT(*) FROM (SELECT "public"."form_submissions"."id" FROM "public"."form_submissions" WHERE "public"."form_submissions"."status" = $1 OFFSET $2) AS "sub"
+prisma:query SELECT COUNT(*) FROM (SELECT "public"."inventory_items"."id" FROM "public"."inventory_items" WHERE ("public"."inventory_items"."workspace_id" = $1 AND "public"."inventory_items"."current_stock" <= "public"."inventory_items"."min_threshold") OFFSET $2) AS "sub"
+prisma:query COMMIT
+prisma:query COMMIT
+prisma:query COMMIT
+prisma:query BEGIN
+prisma:query DEALLOCATE ALL
+prisma:query SELECT "public"."alerts"."id", "public"."alerts"."workspace_id", "public"."alerts"."type", "public"."alerts"."severity", "public"."alerts"."title", "public"."alerts"."description", "public"."alerts"."is_read", "public"."alerts"."created_at" FROM "public"."alerts" WHERE ("public"."alerts"."workspace_id" = $1 AND "public"."alerts"."is_read" = $2) ORDER BY "public"."alerts"."created_at" DESC LIMIT $3 OFFSET $4
+prisma:query COMMIT
+prisma:query BEGIN
+prisma:query DEALLOCATE ALL
+prisma:query SELECT "public"."activity_events"."id", "public"."activity_events"."workspace_id", "public"."activity_events"."event_type", "public"."activity_events"."description", "public"."activity_events"."entity_type", "public"."activity_events"."entity_id", "public"."activity_events"."created_at" FROM "public"."activity_events" WHERE "public"."activity_events"."workspace_id" = $1 ORDER BY "public"."activity_events"."created_at" DESC LIMIT $2 OFFSET $3
+prisma:query COMMIT
+ POST /dashboard 200 in 12.0s (compile: 18ms, render: 12.0s)
