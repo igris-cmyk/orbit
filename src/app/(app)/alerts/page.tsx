@@ -12,17 +12,25 @@ const severityConfig: Record<string, any> = {
     info: { icon: Activity, color: 'text-primary-light', bg: 'bg-primary/10', border: 'border-primary/20', label: 'Info' },
 };
 
+import { alerts as mockAlerts } from '@/lib/mock-data';
+import { useIntelligence } from '@/context/intelligence-context';
+
 export default function AlertsPage() {
     const [dbAlerts, setDbAlerts] = useState<any[]>([]);
+    const { isDemoMode } = useIntelligence();
 
     useEffect(() => {
         async function loadAlerts() {
-            const { getAlerts } = await import('@/app/actions/alerts');
-            const data = await getAlerts();
-            setDbAlerts(data);
+            if (isDemoMode) {
+                setDbAlerts(mockAlerts);
+            } else {
+                const { getAlerts } = await import('@/app/actions/alerts');
+                const data = await getAlerts();
+                setDbAlerts(data);
+            }
         }
         loadAlerts();
-    }, []);
+    }, [isDemoMode]);
 
     const unread = dbAlerts.filter(a => !a.isRead);
     const read = dbAlerts.filter(a => a.isRead);
@@ -73,9 +81,15 @@ export default function AlertsPage() {
                                                     <button 
                                                         onClick={async (e) => {
                                                             e.stopPropagation();
-                                                            const { markAlertAsRead } = await import('@/app/actions/alerts');
-                                                            await markAlertAsRead(alert.id);
-                                                            setDbAlerts(prev => prev.map(a => a.id === alert.id ? { ...a, isRead: true } : a));
+                                                            if (isDemoMode) {
+                                                                // Mock update locally
+                                                                setDbAlerts(prev => prev.map(a => a.id === alert.id ? { ...a, isRead: true } : a));
+                                                            } else {
+                                                                // Real update
+                                                                const { markAlertAsRead } = await import('@/app/actions/alerts');
+                                                                await markAlertAsRead(alert.id);
+                                                                setDbAlerts(prev => prev.map(a => a.id === alert.id ? { ...a, isRead: true } : a));
+                                                            }
                                                         }}
                                                         className="text-xs text-text-muted hover:text-text-secondary transition-colors"
                                                     >

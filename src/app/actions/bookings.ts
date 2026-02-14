@@ -24,7 +24,7 @@ export async function getBookings(workspaceId?: string) {
         return bookings.map(b => ({
             id: b.id,
             contactId: b.contactId,
-            contactName: b.contact.name,
+            contactName: b.contact?.name || 'Unknown',
             service: b.service.name,
             staffName: b.staff?.name || 'Unassigned',
             scheduledAt: b.scheduledAt.toISOString(),
@@ -38,8 +38,10 @@ export async function getBookings(workspaceId?: string) {
     }
 }
 
+import { getSession } from '@/app/actions/auth';
+
 export async function createBooking(data: {
-    workspaceId: string;
+    workspaceId?: string;
     contactId: string;
     serviceId: string;
     staffId?: string;
@@ -47,9 +49,19 @@ export async function createBooking(data: {
     status?: string;
 }) {
     try {
+        let workspaceId = data.workspaceId;
+        if (!workspaceId) {
+            const session = await getSession();
+            if (session?.workspaceId) {
+                workspaceId = session.workspaceId;
+            } else {
+                throw new Error('Workspace ID is required');
+            }
+        }
+
         const booking = await prisma.booking.create({
             data: {
-                workspaceId: data.workspaceId,
+                workspaceId: workspaceId as string,
                 contactId: data.contactId,
                 serviceId: data.serviceId,
                 staffId: data.staffId,

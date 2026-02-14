@@ -1,0 +1,13 @@
+src/app/actions/public-booking.ts(42,13): error TS2353: Object literal may only specify known properties, and 'description' does not exist in type 'ServiceSelect<DefaultArgs>'.
+src/app/actions/public-booking.ts(53,18): error TS2353: Object literal may only specify known properties, and 'slug' does not exist in type 'ServiceWhereUniqueInput'.
+src/app/actions/public-booking.ts(65,35): error TS2339: Property 'availability' does not exist on type '{ id: string; name: string; durationMin: number; price: number; workspaceId: string; }'.
+src/app/actions/public-booking.ts(89,53): error TS2339: Property 'bufferMin' does not exist on type '{ id: string; name: string; durationMin: number; price: number; workspaceId: string; }'.
+src/app/actions/public-booking.ts(182,13): error TS2353: Object literal may only specify known properties, and 'guestName' does not exist in type 'Without<BookingCreateInput, BookingUncheckedCreateInput> & BookingUncheckedCreateInput'.
+src/app/actions/public-booking.ts(193,43): error TS2339: Property 'serviceFormTemplate' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/app/actions/public-booking.ts(204,17): error TS2353: Object literal may only specify known properties, and 'bookingId' does not exist in type 'Without<FormSubmissionCreateInput, FormSubmissionUncheckedCreateInput> & FormSubmissionUncheckedCreateInput'.
+src/app/actions/public-contact.ts(13,41): error TS2353: Object literal may only specify known properties, and 'isActive' does not exist in type 'WorkspaceSelect<DefaultArgs>'.
+src/app/actions/public-contact.ts(86,29): error TS2339: Property 'CONTACT_CREATED' does not exist on type '{ BOOKING_CREATED: string; BOOKING_REMINDER: string; FORM_SUBMITTED: string; INVENTORY_LOW: string; }'.
+src/app/actions/services.ts(33,17): error TS2353: Object literal may only specify known properties, and 'description' does not exist in type 'Without<ServiceCreateInput, ServiceUncheckedCreateInput> & ServiceUncheckedCreateInput'.
+src/app/contact/[workspaceId]/page.tsx(33,30): error TS2345: Argument of type '{ id: string; name: string; industry: string | null; createdAt: Date; } | null' is not assignable to parameter of type 'SetStateAction<{ id: string; name: string; isActive: boolean; } | null>'.
+  Type '{ id: string; name: string; industry: string | null; createdAt: Date; }' is not assignable to type 'SetStateAction<{ id: string; name: string; isActive: boolean; } | null>'.
+    Property 'isActive' is missing in type '{ id: string; name: string; industry: string | null; createdAt: Date; }' but required in type '{ id: string; name: string; isActive: boolean; }'.

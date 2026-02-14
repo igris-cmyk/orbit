@@ -12,6 +12,7 @@ model Workspace {
   id             String          @id @default(cuid())
   name           String          @db.VarChar(255)
   industry       String?         @db.VarChar(100)
+  isActive       Boolean         @default(true)
   createdAt      DateTime        @default(now()) @map("created_at")
   activityEvents ActivityEvent[]
   alerts         Alert[]
@@ -61,31 +62,40 @@ model Contact {
 }
 
 model Service {
-  id          String    @id @default(cuid())
-  workspaceId String    @map("workspace_id")
-  name        String    @db.VarChar(255)
-  durationMin Int       @map("duration_min")
-  price       Float
-  bookings    Booking[]
-  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+  id                  String                @id @default(cuid())
+  workspaceId         String                @map("workspace_id")
+  name                String                @db.VarChar(255)
+  durationMin         Int                   @map("duration_min")
+  price               Float
+  slug                String?               @unique
+  description         String?
+  availability        Json?
+  bufferMin           Int                   @default(0) @map("buffer_min")
+  bookings            Booking[]
+  workspace           Workspace             @relation(fields: [workspaceId], references: [id])
+  serviceFormTemplate ServiceFormTemplate[]
 
   @@map("services")
 }
 
 model Booking {
-  id            String         @id @default(cuid())
-  workspaceId   String         @map("workspace_id")
-  contactId     String         @map("contact_id")
-  serviceId     String         @map("service_id")
-  staffId       String?        @map("staff_id")
-  scheduledAt   DateTime       @map("scheduled_at")
-  status        String         @default("pending") @db.VarChar(20)
-  createdAt     DateTime       @default(now()) @map("created_at")
-  contact       Contact        @relation(fields: [contactId], references: [id])
-  service       Service        @relation(fields: [serviceId], references: [id])
-  staff         User?          @relation(fields: [staffId], references: [id])
-  workspace     Workspace      @relation(fields: [workspaceId], references: [id])
-  inventoryLogs InventoryLog[]
+  id             String           @id @default(cuid())
+  workspaceId    String           @map("workspace_id")
+  contactId      String           @map("contact_id")
+  serviceId      String           @map("service_id")
+  staffId        String?          @map("staff_id")
+  scheduledAt    DateTime         @map("scheduled_at")
+  status         String           @default("pending") @db.VarChar(20)
+  guestName      String?          @map("guest_name")
+  guestEmail     String?          @map("guest_email")
+  guestPhone     String?          @map("guest_phone")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  contact        Contact          @relation(fields: [contactId], references: [id])
+  service        Service          @relation(fields: [serviceId], references: [id])
+  staff          User?            @relation(fields: [staffId], references: [id])
+  workspace      Workspace        @relation(fields: [workspaceId], references: [id])
+  inventoryLogs  InventoryLog[]
+  FormSubmission FormSubmission[]
 
   @@map("bookings")
 }
@@ -117,12 +127,13 @@ model Message {
 }
 
 model FormTemplate {
-  id          String           @id @default(cuid())
-  workspaceId String           @map("workspace_id")
-  name        String           @db.VarChar(255)
-  fieldsJson  Json?            @map("fields_json")
-  submissions FormSubmission[]
-  workspace   Workspace        @relation(fields: [workspaceId], references: [id])
+  id           String                @id @default(cuid())
+  workspaceId  String                @map("workspace_id")
+  name         String                @db.VarChar(255)
+  fieldsJson   Json?                 @map("fields_json")
+  submissions  FormSubmission[]
+  workspace    Workspace             @relation(fields: [workspaceId], references: [id])
+  serviceLinks ServiceFormTemplate[]
 
   @@map("form_templates")
 }
@@ -135,10 +146,22 @@ model FormSubmission {
   status      String       @default("pending") @db.VarChar(20)
   submittedAt DateTime?    @map("submitted_at")
   dueAt       DateTime?    @map("due_at")
+  bookingId   String?      @map("booking_id")
+  booking     Booking?     @relation(fields: [bookingId], references: [id])
   contact     Contact      @relation(fields: [contactId], references: [id])
   template    FormTemplate @relation(fields: [templateId], references: [id])
 
   @@map("form_submissions")
+}
+
+model ServiceFormTemplate {
+  id             String       @id @default(cuid())
+  serviceId      String       @map("service_id")
+  formTemplateId String       @map("form_template_id")
+  service        Service      @relation(fields: [serviceId], references: [id])
+  formTemplate   FormTemplate @relation(fields: [formTemplateId], references: [id])
+
+  @@map("service_form_templates")
 }
 
 model InventoryItem {
@@ -200,7 +223,7 @@ model StaffMember {
   workspaceId      String    @map("workspace_id")
   userId           String    @map("user_id")
   role             String?   @db.VarChar(100)
-  permissions      Json?     // { inbox: bool, bookings: bool, forms: bool, inventory: bool }
+  permissions      Json? // { inbox: bool, bookings: bool, forms: bool, inventory: bool }
   availabilityJson Json?     @map("availability_json")
   user             User      @relation(fields: [userId], references: [id])
   workspace        Workspace @relation(fields: [workspaceId], references: [id])
@@ -214,7 +237,7 @@ model StaffInvite {
   email       String    @db.VarChar(255)
   name        String    @db.VarChar(255)
   token       String    @unique
-  permissions Json?     // { inbox: bool, bookings: bool, forms: bool, inventory: bool }
+  permissions Json? // { inbox: bool, bookings: bool, forms: bool, inventory: bool }
   acceptedAt  DateTime? @map("accepted_at")
   expiresAt   DateTime  @map("expires_at")
   createdAt   DateTime  @default(now()) @map("created_at")

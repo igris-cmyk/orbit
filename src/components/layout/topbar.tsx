@@ -154,9 +154,13 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
                     {showNewMenu && (
                         <div className="absolute right-0 top-full mt-2 dropdown-menu">
                             <div className="dropdown-label">Quick Actions</div>
-                            <Link href="/bookings" className="dropdown-item" onClick={() => setShowNewMenu(false)}>
+                            <Link href="/bookings?new=booking" className="dropdown-item" onClick={() => setShowNewMenu(false)}>
                                 <Calendar className="w-4 h-4 text-primary-light" />
                                 New Booking
+                            </Link>
+                            <Link href="/settings/staff?new=staff" className="dropdown-item" onClick={() => setShowNewMenu(false)}>
+                                <Users className="w-4 h-4 text-primary-light" />
+                                Invite Staff
                             </Link>
                             <Link href="/inbox" className="dropdown-item" onClick={() => setShowNewMenu(false)}>
                                 <Users className="w-4 h-4 text-primary-light" />

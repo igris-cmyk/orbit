@@ -6,6 +6,8 @@ import { Search, Mail, MessageCircle, Zap, Send, Sparkles, ChevronRight, Calenda
 import { cn } from '@/lib/utils';
 import { AppShell } from '@/components/layout';
 import { getConversations, getMessages, sendMessage } from '@/app/actions/inbox';
+import { useIntelligence } from '@/context/intelligence-context';
+import { conversations as mockConversations } from '@/lib/mock-data';
 
 // ---- Types ----
 interface Message {
@@ -311,32 +313,50 @@ export default function InboxPage() {
     const [isSending, setIsSending] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
 
+    const { isDemoMode } = useIntelligence();
+
     // Initial Fetch
     useEffect(() => {
         async function load() {
-            const list = await getConversations();
-            setConvList(list);
-            if (list.length > 0) {
-                setSelectedConv(list[0]);
+            if (isDemoMode) {
+                setConvList(mockConversations as any);
+                if (mockConversations.length > 0) {
+                    setSelectedConv(mockConversations[0] as any);
+                }
+            } else {
+                const list = await getConversations();
+                setConvList(list);
+                if (list.length > 0) {
+                    setSelectedConv(list[0]);
+                }
             }
             setIsLoading(false);
         }
         load();
-    }, []);
+    }, [isDemoMode]);
 
     // Fetch Messages when conversation changes
     useEffect(() => {
         if (!selectedConv) return;
         async function loadMsgs() {
-            const msgs = await getMessages(selectedConv!.id);
-            setMessages(msgs as any);
+            if (isDemoMode) {
+                const mockConv = mockConversations.find(c => c.id === selectedConv!.id);
+                if (mockConv) {
+                    setMessages(mockConv.messages as any);
+                }
+            } else {
+                const msgs = await getMessages(selectedConv!.id);
+                setMessages(msgs as any);
+            }
         }
         loadMsgs();
 
         // Optional: Poll for new messages every 5 seconds
-        const interval = setInterval(loadMsgs, 5000);
-        return () => clearInterval(interval);
-    }, [selectedConv]);
+        if (!isDemoMode) {
+            const interval = setInterval(loadMsgs, 5000);
+            return () => clearInterval(interval);
+        }
+    }, [selectedConv, isDemoMode]);
 
     const handleSendMessage = async () => {
         if (!selectedConv || !newMessage.trim() || isSending) return;
@@ -357,11 +377,16 @@ export default function InboxPage() {
             };
             setMessages(prev => [...prev, optimisticMsg]);
 
-            await sendMessage(selectedConv.id, msgContent);
-            
-            // Refresh list to update last message/timestamp
-            const updatedList = await getConversations();
-            setConvList(updatedList);
+            if (isDemoMode) {
+                // Simulate network delay
+                await new Promise(resolve => setTimeout(resolve, 800));
+                // In demo mode, we just keep the optimistic update
+            } else {
+                await sendMessage(selectedConv.id, msgContent);
+                // Refresh list to update last message/timestamp
+                const updatedList = await getConversations();
+                setConvList(updatedList);
+            }
         } catch (error) {
             console.error('Send failed:', error);
             alert('Failed to send message');

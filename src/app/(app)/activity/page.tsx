@@ -7,10 +7,13 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AppShell } from '@/components/layout';
-import { activityEvents } from '@/lib/mock-data';
+import { activityEvents as mockEvents, ActivityEvent } from '@/lib/mock-data';
+import { useState, useEffect } from 'react';
+import { useIntelligence } from '@/context/intelligence-context';
 
 const eventConfig: Record<string, { icon: React.ElementType; color: string; bg: string }> = {
     booking_confirmed: { icon: Calendar, color: 'text-success', bg: 'bg-success/10' },
+// ... (rest of config is same, just context)
     booking_completed: { icon: CheckCircle2, color: 'text-primary-light', bg: 'bg-primary/10' },
     reminder_sent: { icon: Clock, color: 'text-accent-blue', bg: 'bg-accent-blue/10' },
     form_completed: { icon: FileText, color: 'text-success', bg: 'bg-success/10' },
@@ -24,7 +27,19 @@ const eventConfig: Record<string, { icon: React.ElementType; color: string; bg: 
 };
 
 export default function ActivityPage() {
-    const sorted = [...activityEvents].sort((a, b) =>
+    const { isDemoMode } = useIntelligence();
+    const [events, setEvents] = useState<ActivityEvent[]>([]);
+
+    useEffect(() => {
+        if (isDemoMode) {
+            setEvents(mockEvents);
+        } else {
+            // No real activity backend yet, show empty
+            setEvents([]);
+        }
+    }, [isDemoMode]);
+
+    const sorted = [...events].sort((a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
 
@@ -34,7 +49,7 @@ export default function ActivityPage() {
         if (!acc[date]) acc[date] = [];
         acc[date].push(event);
         return acc;
-    }, {} as Record<string, typeof activityEvents>);
+    }, {} as Record<string, ActivityEvent[]>);
 
     return (
         <AppShell title="Activity" subtitle="Operational event timeline">

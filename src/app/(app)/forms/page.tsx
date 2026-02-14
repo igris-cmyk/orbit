@@ -6,6 +6,7 @@ import { FileText, CheckCircle2, Clock, AlertTriangle, Send, Eye, Loader2 } from
 import { cn } from '@/lib/utils';
 import { AppShell } from '@/components/layout';
 import { getFormTemplates } from '@/app/actions/forms';
+import { useIntelligence } from '@/context/intelligence-context';
 
 interface FormItem {
     id: string;
@@ -16,6 +17,13 @@ interface FormItem {
     status: 'active' | 'pending' | 'overdue';
 }
 
+const mockTemplates: FormItem[] = [
+    { id: 'ft1', name: 'Service Intake Form', type: 'Public', submissions: 12, lastUsed: new Date().toISOString(), status: 'active' },
+    { id: 'ft2', name: 'Customer Feedback Survey', type: 'Post-Service', submissions: 45, lastUsed: new Date().toISOString(), status: 'active' },
+    { id: 'ft3', name: 'Maintenance Safety Checklist', type: 'Internal', submissions: 8, lastUsed: new Date().toISOString(), status: 'pending' },
+    { id: 'ft4', name: 'Employee Onboarding', type: 'HR', submissions: 3, lastUsed: new Date().toISOString(), status: 'active' },
+];
+
 const statusConfig = {
     active: { label: 'Active', color: 'text-success', bg: 'bg-success/10', icon: CheckCircle2 },
     pending: { label: 'Pending', color: 'text-warning', bg: 'bg-warning/10', icon: Clock },
@@ -25,15 +33,26 @@ const statusConfig = {
 export default function FormsPage() {
     const [forms, setForms] = useState<FormItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const { isDemoMode } = useIntelligence();
 
     useEffect(() => {
         async function load() {
-            const data = await getFormTemplates();
-            setForms(data as any);
+            setIsLoading(true);
+            if (isDemoMode) {
+                // Determine mock data
+                setForms(mockTemplates);
+            } else {
+                try {
+                    const data = await getFormTemplates();
+                    setForms(data as any);
+                } catch (e) {
+                    console.error("Failed to load forms", e);
+                }
+            }
             setIsLoading(false);
         }
         load();
-    }, []);
+    }, [isDemoMode]);
 
     if (isLoading) {
         return (

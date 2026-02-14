@@ -33,5 +33,6 @@ export const EVENTS = {
     BOOKING_CREATED: 'booking.created',
     BOOKING_REMINDER: 'booking.reminder',
     FORM_SUBMITTED: 'form.submitted',
-    INVENTORY_LOW: 'inventory.low'
+    INVENTORY_LOW: 'inventory.low',
+    CONTACT_CREATED: 'contact.created'
 };

@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import { useIntelligence } from "@/context/intelligence-context";
 import { demoStaffMembers, demoPendingInvites } from "@/lib/mock-data";
 import type { DemoStaffMember, DemoInvite } from "@/lib/mock-data";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 
 interface StaffMemberData {
     id: string;
@@ -48,10 +50,32 @@ const permissionItems = [
 ];
 
 export default function SettingsStaffPage() {
+    return (
+        <Suspense fallback={
+            <div className="flex items-center justify-center h-64">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            </div>
+        }>
+            <SettingsStaffContent />
+        </Suspense>
+    );
+}
+
+function SettingsStaffContent() {
+    const searchParams = useSearchParams();
     const [staff, setStaff] = useState<StaffMemberData[]>([]);
     const [invites, setInvites] = useState<InviteData[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isInviting, setIsInviting] = useState(false);
+    
+    useEffect(() => {
+        if (searchParams.get('new') === 'staff') {
+            setIsInviting(true);
+            setInviteResult(null);
+            setError(null);
+        }
+    }, [searchParams]);
+
     const [isSending, setIsSending] = useState(false);
     const [inviteResult, setInviteResult] = useState<{ inviteUrl?: string } | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -163,13 +187,6 @@ export default function SettingsStaffPage() {
                         Manage who has access to your workspace and their permissions.
                     </p>
                 </div>
-                <button
-                    onClick={() => { setIsInviting(true); setInviteResult(null); setError(null); }}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-accent-violet text-white text-sm font-medium hover:opacity-90 transition-all shadow-glow"
-                >
-                    <Plus className="w-4 h-4" />
-                    Invite Staff
-                </button>
             </div>
 
             {/* Invite Dialog */}
