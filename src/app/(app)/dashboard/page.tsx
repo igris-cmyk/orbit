@@ -397,9 +397,5 @@ function DashboardContent() {
 }
 
 export default function DashboardPage() {
-    return (
-        <IntelligenceProvider>
-            <DashboardContent />
-        </IntelligenceProvider>
-    );
+    return <DashboardContent />;
 }

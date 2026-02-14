@@ -4,7 +4,9 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { toast } from 'sonner';
 import { 
     type ActivityEvent,
-    type Alert
+    type Alert,
+    type InventoryItem,
+    inventoryItems
 } from '@/lib/mock-data';
 
 // --- Types (Matched to Reference) ---
@@ -40,6 +42,7 @@ export interface IntelligenceState {
     events: ActivityEvent[];
     alerts: Alert[]; // Keep alerts for backward compatibility or direct system alerts
     resolvedCount: number;
+    inventory: InventoryItem[];
     
     // Actions
     toggleDemoMode: () => void;
@@ -48,6 +51,9 @@ export interface IntelligenceState {
     scanForSignals: () => void;
     runSimulation: () => void;
     addEvent: (event: ActivityEvent) => void;
+    consumeInventory: (id: string, amount?: number) => void;
+    restockInventory: (id: string, amount: number) => void;
+    addItem: (item: Omit<InventoryItem, 'id' | 'daysUntilEmpty'>) => void;
 }
 
 // --- Mock Data (Merged) ---
@@ -120,6 +126,9 @@ export function IntelligenceProvider({ children }: { children: React.ReactNode }
     const [events, setEvents] = useState<ActivityEvent[]>([]);
     const [alerts, setAlerts] = useState<Alert[]>([]);
     const [resolvedCount, setResolvedCount] = useState(0);
+    
+    // Inventory State (New)
+    const [inventory, setInventory] = useState<InventoryItem[]>([]);
 
     // Initial Load / Reset
     useEffect(() => {
@@ -128,7 +137,9 @@ export function IntelligenceProvider({ children }: { children: React.ReactNode }
             setSignals([]);
             setInsights([]);
             setResolvedCount(0);
-            // setEvents([]); // Optional: keep events or clear them
+            setInventory(inventoryItems); // Reset to default
+        } else {
+             setInventory(inventoryItems); // Ensure inventory is loaded in demo too
         }
     }, [isDemoMode]);
 
@@ -208,6 +219,74 @@ export function IntelligenceProvider({ children }: { children: React.ReactNode }
 
         toast.success(`${highRisk.length} high-risk issues resolved`);
     }, [signals]);
+
+    const consumeInventory = useCallback((id: string, amount: number = 1) => {
+        setInventory(prev => prev.map(item => {
+            if (item.id === id) {
+                const newStock = Math.max(0, item.currentStock - amount);
+                const newDays = Math.floor(newStock / (item.dailyUsageRate || 1));
+                
+                // Trigger alert if crosses threshold
+                if (newStock <= item.minThreshold && item.currentStock > item.minThreshold) {
+                    toast.warning(`Low stock alert: ${item.name}`);
+                    addEvent({
+                        id: `alert-${Date.now()}`,
+                        eventType: 'inventory_alert',
+                        description: `Low stock: ${item.name} (${newStock} remaining)`,
+                        entityType: 'inventory',
+                        entityId: item.id,
+                        createdAt: new Date().toISOString()
+                    });
+                }
+                return { ...item, currentStock: newStock, daysUntilEmpty: newDays };
+            }
+            return item;
+        }));
+    }, []);
+
+    const restockInventory = useCallback((id: string, amount: number) => {
+        setInventory(prev => prev.map(item => {
+            if (item.id === id) {
+                const newStock = item.currentStock + amount;
+                const newDays = Math.floor(newStock / (item.dailyUsageRate || 1));
+                return { ...item, currentStock: newStock, daysUntilEmpty: newDays };
+            }
+            return item;
+        }));
+        
+        // Find item name for toast
+        const item = inventory.find(i => i.id === id);
+        if (item) {
+             addEvent({
+                id: `restock-${Date.now()}`,
+                eventType: 'inventory_updated',
+                description: `Restocked ${amount} units of ${item.name}`,
+                entityType: 'inventory',
+                entityId: id,
+                createdAt: new Date().toISOString()
+            });
+        }
+    }, [inventory]);
+
+    const addItem = useCallback((item: Omit<InventoryItem, 'id' | 'daysUntilEmpty'>) => {
+        const newItem: InventoryItem = {
+            ...item,
+            id: `inv-${Date.now()}`,
+            daysUntilEmpty: Math.floor(item.currentStock / (item.dailyUsageRate || 1))
+        };
+        
+        setInventory(prev => [newItem, ...prev]);
+        toast.success(`Added ${item.name} to inventory`);
+        
+        addEvent({
+            id: `add-${Date.now()}`,
+            eventType: 'inventory_updated',
+            description: `New item added: ${item.name}`,
+            entityType: 'inventory',
+            entityId: newItem.id,
+            createdAt: new Date().toISOString()
+        });
+    }, []);
 
     // --- Realtime Engine (Ported from DemoContext) ---
     useEffect(() => {
@@ -328,7 +407,11 @@ export function IntelligenceProvider({ children }: { children: React.ReactNode }
             resolveAll,
             scanForSignals,
             runSimulation,
-            addEvent
+            addEvent,
+            inventory,
+            consumeInventory,
+            restockInventory,
+            addItem
         }}>
             {children}
         </IntelligenceContext.Provider>
